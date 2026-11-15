@@ -12302,6 +12302,12 @@ void custom_SV_AddOperatorCommands(void)
 	Cmd_AddCommand("libcodContext", SV_LibcodContext_f);
 }
 
+char * va_in_Scr_PlayFXOnTag(const char *format, unsigned int tagId, const char *model)
+{
+	// New: Fixed missing call to SL_ConvertToString
+	return va("tag \'%s\' does not exist on entity with model \'%s\'", SL_ConvertToString(tagId), model);
+}
+
 class cCallOfDuty2Pro
 {
 public:
@@ -12361,6 +12367,7 @@ public:
 		cracking_hook_call(0x08058689, (int)hook_strcpy_in_CM_LoadStaticModels);
 		cracking_hook_call(0x080586B7, (int)hook_strcpy_in_CM_LoadStaticModels);
 		cracking_hook_call(0x08058731, (int)hook_strcpy_in_CM_LoadStaticModels);
+		cracking_hook_call(0x081153E8, (int)va_in_Scr_PlayFXOnTag);
 
 		hook_Com_DPrintf = new cHook(0x08060E3A, (int)custom_Com_DPrintf);
 		#if COMPILE_UTILS == 1
