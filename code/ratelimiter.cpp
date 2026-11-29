@@ -313,7 +313,8 @@ bool SVC_ApplyAuthorizeIpPacketLimit(netadr_t from, proxy_t *proxy)
 	// excess outbound bandwidth usage when being flooded inbound
 	if ( SVC_RateLimit(&outboundLeakyBuckets[index], 20, 100) )
 	{
-		Com_DPrintf("SV_AuthorizeIpPacket: rate limit exceeded, dropping request\n");
+		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("AUTHORIZE:GLOBAL", NET_AdrToString(from)) )
+			Com_DPrintf("SV_AuthorizeIpPacket: rate limit exceeded, dropping request\n");
 		return true;
 	}
 
