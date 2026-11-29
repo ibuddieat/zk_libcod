@@ -5206,8 +5206,8 @@ int custom_BG_PlayAnim(playerState_t *ps, int animNum, animBodyPart_t bodyPart, 
 #endif
 
 bool SVC_SpamCallback(const char *str, const char *ip)
-{	
-	if ( codecallback_client_spam && Scr_IsSystemActive() )
+{
+	if ( codecallback_client_spam && Scr_IsSystemActive() && Sys_IsMainThread() )
 	{
 		stackPushString(ip);
 		stackPushString(str);
