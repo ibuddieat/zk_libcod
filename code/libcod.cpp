@@ -4502,7 +4502,9 @@ void custom_SV_NextDownload_f(client_t *cl)
 	// may arrive in different order than they were sent.
 	// However, since the client does not accept and reorder multiple blocks
 	// automatically, automatic client speed detection could complement that.
-	if ( block == cl->downloadClientBlock )
+
+	// New: block < cl->downloadCurrentBlock check
+	if ( block == cl->downloadClientBlock && block < cl->downloadCurrentBlock )
 	{
 		customPlayerState[id].downloadTimedOut = qfalse; // New
 
