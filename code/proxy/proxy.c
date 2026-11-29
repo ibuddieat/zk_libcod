@@ -20,9 +20,6 @@
 // Recv buffer
 #define MAX_BUFFER_SIZE 65536
 
-// Support at most 10 characters of challenge length (32-bit integer)
-#define MAX_CHALLENGE_CHARS 10
-
 char HEARTBEAT_MESSAGE[] = "\xFF\xFF\xFF\xFFheartbeat COD-2";
 char HEARTBEAT_STOP_MESSAGE[] = "\xFF\xFF\xFF\xFFheartbeat flatline";
 char GETINFO_MESSAGE[] = "\xFF\xFF\xFF\xFFgetinfo";

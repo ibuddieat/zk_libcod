@@ -61,6 +61,7 @@
 #define MAX_ANIMSCRIPT_ITEMS_PER_MODEL  2048
 #define MAX_ANIMSCRIPT_ITEMS        128
 #define MAX_BPS_WINDOW              20
+#define MAX_CHALLENGE_CHARS         10      // Support at most 10 characters of challenge length (32-bit integer)
 #define MAX_CHALLENGES              1024
 #define MAX_CLIENTS                 64
 #define MAX_CLIP_PLANES             8

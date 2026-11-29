@@ -5313,6 +5313,13 @@ void custom_SVC_Info(netadr_t from)
 
 	infostring[0] = 0;
 
+	/* New code start: Drop requests with overly long challenge */
+	if ( strlen(Cmd_Argv(1)) > MAX_CHALLENGE_CHARS )
+	{
+		return;
+	}
+	/* New code end */
+
 	Info_SetValueForKey(infostring, "challenge", Cmd_Argv(1));
 
 	// New: Configurable version response
@@ -5423,6 +5430,14 @@ void custom_SVC_GameCompleteStatus(netadr_t to)
 	char infostring[MAX_INFO_STRING];
 
 	strcpy(infostring, Dvar_InfoString(DVAR_SERVERINFO | DVAR_SERVERINFO_NOUPDATE));
+
+	/* New code start: Drop requests with overly long challenge */
+	if ( strlen(Cmd_Argv(1)) > MAX_CHALLENGE_CHARS )
+	{
+		return;
+	}
+	/* New code end */
+
 	Info_SetValueForKey(infostring, "challenge", Cmd_Argv(1));
 
 	if ( Dvar_GetBool("fs_restrict") )
@@ -5487,6 +5502,14 @@ void custom_SVC_Status(netadr_t from)
 	status = (char *)LargeLocalGetBuf(&buf);
 
 	strcpy(infostring, Dvar_InfoString(DVAR_SERVERINFO | DVAR_SERVERINFO_NOUPDATE));
+
+	/* New code start: Drop requests with overly long challenge */
+	if ( strlen(Cmd_Argv(1)) > MAX_CHALLENGE_CHARS )
+	{
+		return;
+	}
+	/* New code end */
+
 	Info_SetValueForKey(infostring, "challenge", SV_Cmd_Argv(1));
 
 	if ( Dvar_GetBool("fs_restrict") )
