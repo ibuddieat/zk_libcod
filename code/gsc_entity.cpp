@@ -205,7 +205,11 @@ void gsc_entity_hastag(scr_entref_t ref)
 			stackPushInt(0);
 			return;
 		}
-		stackError("gsc_entity_hastag() entity model \'%s\' is invalid", G_ModelName(ent->model));
+
+		// Happens when a player that has been assigned a model but was not yet
+		// spawned or the call to hasTag comes in the same server frame as the
+		// Spawn and SetModel combination
+		Com_DPrintf("gsc_entity_hastag() entity model \'%s\' is invalid\n", G_ModelName(ent->model));
 		stackPushInt(0);
 		return;
 	}
