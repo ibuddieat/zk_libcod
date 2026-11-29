@@ -1143,7 +1143,8 @@ qboolean SV_RefreshInfoCache(proxy_t *proxy, int s, struct sockaddr_in *forwarde
 
 	if ( bytes_received <= 0 )
 	{
-		Com_DPrintf("Proxy: No data at recvfrom at info cache refresh, check the sv_proxyForwardAddress dvars for validity at runtime\n");
+		if ( com_sv_running->current.boolean )
+			Com_DPrintf("Proxy: No data at recvfrom at info cache refresh, check the sv_proxyForwardAddress dvars for validity at runtime\n");
 		return qfalse;
 	}
 
@@ -1236,7 +1237,8 @@ qboolean SV_RefreshStatusCache(proxy_t *proxy, int s, struct sockaddr_in *forwar
 
 	if ( bytes_received <= 0 )
 	{
-		Com_DPrintf("Proxy: No data at recvfrom at status cache refresh, check the sv_proxyForwardAddress dvars for validity at runtime\n");
+		if ( com_sv_running->current.boolean )
+			Com_DPrintf("Proxy: No data at recvfrom at status cache refresh, check the sv_proxyForwardAddress dvars for validity at runtime\n");
 		return qfalse;
 	}
 
