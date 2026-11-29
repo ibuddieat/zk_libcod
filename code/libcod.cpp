@@ -11148,6 +11148,13 @@ void custom_SV_PacketEvent(netadr_t from, msg_t *msg)
 					return;
 				}
 
+				// New: An acknowledge of a message never sent gave bad deltas
+				if ( cl->messageAcknowledge > cl->netchan.outgoingSequence )
+				{
+					Com_Printf("Invalid reliableAcknowledge message from %s - acknowledged message never sent\n", cl->name);
+					return;
+				}
+
 				cl->reliableAcknowledge = MSG_ReadLong(msg);
 				// New: Fix for invalid reliableAcknowledge exploit, see https://github.com/callofduty4x/CoD4x_Server/pull/407
 				if ( ( cl->reliableSequence - cl->reliableAcknowledge ) > ( MAX_RELIABLE_COMMANDS - 1 ) || cl->reliableAcknowledge < 0 || ( cl->reliableSequence - cl->reliableAcknowledge ) < 0 )
