@@ -302,7 +302,7 @@ bool SVC_ApplyAuthorizeIpPacketLimit(netadr_t from, proxy_t *proxy)
 		return false;
 
 	// Prevent ipAuthorize log spam DoS
-	if ( SVC_RateLimitAddress(from, 20, 1000) )
+	if ( SVC_RateLimitAddress(from, 20, 100) )
 	{
 		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("AUTHORIZE:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SV_AuthorizeIpPacket: rate limit from %s exceeded, dropping request\n", SV_ProxyAdrToString(proxy, from));
@@ -311,7 +311,7 @@ bool SVC_ApplyAuthorizeIpPacketLimit(netadr_t from, proxy_t *proxy)
 
 	// Allow ipAuthorize to be DoSed relatively easily, but prevent
 	// excess outbound bandwidth usage when being flooded inbound
-	if ( SVC_RateLimit(&outboundLeakyBuckets[index], 10, 100) )
+	if ( SVC_RateLimit(&outboundLeakyBuckets[index], 20, 100) )
 	{
 		Com_DPrintf("SV_AuthorizeIpPacket: rate limit exceeded, dropping request\n");
 		return true;
