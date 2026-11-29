@@ -13,8 +13,10 @@
 #define MAX_HASHES 1024
 
 leakyBucket_t buckets[MAX_BUCKETS];
-leakyBucket_t* bucketHashes[MAX_HASHES];
+leakyBucket_t *bucketHashes[MAX_HASHES];
 leakyBucket_t outboundLeakyBuckets[OUTBOUND_BUCKET_MAX]; // One for each game version/server
+leakyBucket_t badRconResponseBucket; // For avoiding outgoing bad rcon spam
+leakyBucket_t spamLogsLeakyBucket; // For avoiding excessive spam detection logging
 
 struct RateLimitLock
 {
@@ -179,6 +181,10 @@ bool SVC_ApplyConnectLimit(netadr_t from, proxy_t *proxy)
 	// Prevent using connect as an amplifier
 	if ( SVC_RateLimitAddress(from, 10, 1000) )
 	{
+		// Cap rate limit hit messages too
+		if ( SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
+			return true;
+
 		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("CONNECT:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SV_DirectConnect: rate limit from %s exceeded, dropping request\n", SV_ProxyAdrToString(proxy, from));
 		return true;
@@ -203,6 +209,10 @@ bool SVC_ApplyRconLimit(netadr_t from, qboolean badRconPassword)
 	// Prevent using rcon as an amplifier and make dictionary attacks impractical
 	if ( SVC_RateLimitAddress(from, 10, 1000) )
 	{
+		// Cap rate limit hit messages too
+		if ( SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
+			return true;
+
 		if ( !SVC_SpamCallback("RCON:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SVC_RemoteCommand: rate limit from %s exceeded, dropping request\n", NET_AdrToString(from));
 		return true;
@@ -217,11 +227,13 @@ bool SVC_ApplyRconLimit(netadr_t from, qboolean badRconPassword)
     // of spoofed source IP addresses)
 	if ( badRconPassword )
 	{
-		static leakyBucket_t bucket;
-
 		// Make DoS via rcon impractical
-		if ( SVC_RateLimit(&bucket, 10, 1000) )
+		if ( SVC_RateLimit(&badRconResponseBucket, 10, 1000) )
 		{
+			// Cap rate limit hit messages too
+			if ( SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
+				return true;
+
 			if ( !SVC_SpamCallback("RCON:GLOBAL", NET_AdrToString(from)) )
 				Com_DPrintf("SVC_RemoteCommand: rate limit exceeded, dropping request\n");
 			return true;
@@ -244,6 +256,10 @@ bool SVC_ApplyStatusLimit(netadr_t from, proxy_t *proxy)
 	// Prevent using getstatus as an amplifier
 	if ( SVC_RateLimitAddress(from, 10, 1000) )
 	{
+		// Cap rate limit hit messages too
+		if ( SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
+			return true;
+
 		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("STATUS:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SVC_Status: rate limit from %s exceeded, dropping request\n", SV_ProxyAdrToString(proxy, from));
 		return true;
@@ -274,6 +290,10 @@ bool SVC_ApplyChallengeLimit(netadr_t from, proxy_t *proxy)
 	// Prevent using getchallenge as an amplifier
 	if ( SVC_RateLimitAddress(from, 10, 1000) )
 	{
+		// Cap rate limit hit messages too
+		if ( SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
+			return true;
+
 		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("CHALLENGE:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SV_GetChallenge: rate limit from %s exceeded, dropping request\n", SV_ProxyAdrToString(proxy, from));
 		return true;
@@ -304,6 +324,10 @@ bool SVC_ApplyAuthorizeIpPacketLimit(netadr_t from, proxy_t *proxy)
 	// Prevent ipAuthorize log spam DoS
 	if ( SVC_RateLimitAddress(from, 20, 100) )
 	{
+		// Cap rate limit hit messages too
+		if ( SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
+			return true;
+
 		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("AUTHORIZE:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SV_AuthorizeIpPacket: rate limit from %s exceeded, dropping request\n", SV_ProxyAdrToString(proxy, from));
 		return true;
@@ -334,6 +358,10 @@ bool SVC_ApplyInfoLimit(netadr_t from, proxy_t *proxy)
 	// Prevent using getinfo as an amplifier
 	if ( SVC_RateLimitAddress(from, 10, 1000) )
 	{
+		// Cap rate limit hit messages too
+		if ( SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
+			return true;
+
 		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("INFO:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SVC_Info: rate limit from %s exceeded, dropping request\n", SV_ProxyAdrToString(proxy, from));
 		return true;
