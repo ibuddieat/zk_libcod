@@ -1323,7 +1323,7 @@ void custom_SV_DirectConnect(netadr_t from)
 	char authorizationStatus[MAX_AUTHORIZATION_STATE_STRING_LENGTH] = {0};
 
 	/* New code start: Rate-limiting */
-	if ( !from.type == NA_BOT && SVC_ApplyConnectLimit(from, OUTBOUND_BUCKET_MAIN) )
+	if ( !from.type == NA_BOT && SVC_ApplyConnectLimit(from, NULL) )
 		return;
 	/* New code end */
 
@@ -5227,7 +5227,7 @@ void custom_SV_AuthorizeIpPacket(netadr_t from)
 	const char *authorizationState;
 
 	/* New code start: Rate limiting */
-	if ( SVC_ApplyAuthorizeIpPacketLimit(from, OUTBOUND_BUCKET_MAIN) )
+	if ( SVC_ApplyAuthorizeIpPacketLimit(from, NULL) )
 		return;
 	/* New code end */
 
@@ -5291,7 +5291,7 @@ void custom_SVC_Info(netadr_t from)
 	/* New code end */
 
 	/* New code start: Rate limiting */
-	if ( SVC_ApplyInfoLimit(from, OUTBOUND_BUCKET_MAIN) )
+	if ( SVC_ApplyInfoLimit(from, NULL) )
 		return;
 	/* New code end */
 
@@ -5494,7 +5494,7 @@ void custom_SVC_Status(netadr_t from)
 	/* New code end */
 
 	/* New code start: Rate limiting */
-	if ( SVC_ApplyStatusLimit(from, OUTBOUND_BUCKET_MAIN) )
+	if ( SVC_ApplyStatusLimit(from, NULL) )
 		return;
 	/* New code end */
 
@@ -5912,7 +5912,7 @@ void custom_SV_GetChallenge(netadr_t from)
 	challenge_t *challenge;
 
 	/* New code start: Rate limiting */
-	if ( SVC_ApplyChallengeLimit(from, OUTBOUND_BUCKET_MAIN) )
+	if ( SVC_ApplyChallengeLimit(from, NULL) )
 		return;
 	/* New code end */
 

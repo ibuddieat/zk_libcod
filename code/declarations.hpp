@@ -57,6 +57,7 @@
 #define HASH_NEXT_MASK    0x3FFF
 #define HASH_STAT_MASK    0xC000
 
+#define MAX_ADRLEN                  64
 #define MAX_ANIMSCRIPT_ANIMCOMMANDS 8
 #define MAX_ANIMSCRIPT_ITEMS_PER_MODEL  2048
 #define MAX_ANIMSCRIPT_ITEMS        128
@@ -4441,6 +4442,7 @@ typedef struct
 	volatile qboolean stopped;
 	int version;
 	const char *versionString;
+	char adrString[MAX_ADRLEN];
 } proxy_t;
 
 typedef struct

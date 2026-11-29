@@ -17,5 +17,6 @@ void SV_SendCachedStatusResponse(proxy_t *proxy, const char *requestBuffer, int 
 void SV_ExtractChallenge(const char *request, int requestLen, int offset, char *challenge);
 void * SV_ProxyMasterServerLoop(void *threadArgs);
 void * SV_ProxyClientThread(void *threadArgs);
+const char * SV_ProxyAdrToString(proxy_t *proxy, netadr_t a);
 
 #endif

@@ -277,6 +277,29 @@ qboolean Sys_IsProxyAddress(netadr_t from)
 	return qfalse;
 }
 
+const char * SV_ProxyAdrToString(proxy_t *proxy, netadr_t a)
+{
+	char *s = proxy->adrString;
+
+	if ( a.type == NA_LOOPBACK )
+	{
+		Com_sprintf(s, MAX_ADRLEN, "loopback");
+	}
+	else if ( a.type == NA_IP )
+	{
+		Com_sprintf(s, MAX_ADRLEN, "%i.%i.%i.%i:%hu",
+		            a.ip[0], a.ip[1], a.ip[2], a.ip[3], BigShort(a.port));
+	}
+	else
+	{
+		Com_sprintf(s, MAX_ADRLEN, "%02x%02x%02x%02x.%02x%02x%02x%02x%02x%02x:%hu",
+		            a.ipx[0], a.ipx[1], a.ipx[2], a.ipx[3], a.ipx[4], a.ipx[5], a.ipx[6], a.ipx[7], a.ipx[8], a.ipx[9],
+		            BigShort(a.port));
+	}
+
+	return s;
+}
+
 qboolean SV_IsAnyProxyStarted()
 {
 	if ( initialized )
@@ -775,7 +798,7 @@ void * SV_StartProxy(void *threadArgs)
 		// Messages that lead to an active connection
 		if ( memcmp(lowerCaseBuffer, "\xFF\xFF\xFF\xFF""connect", 11) == 0 )
 		{
-			if ( SVC_ApplyConnectLimit(adr, proxy->bucket) )
+			if ( SVC_ApplyConnectLimit(adr, proxy) )
 				continue;
 
 			// Prevent IP spoofing via userinfo IP client dvar
@@ -853,7 +876,7 @@ void * SV_StartProxy(void *threadArgs)
 		}
 		else if ( memcmp(lowerCaseBuffer, "\xFF\xFF\xFF\xFFgetchallenge", 16) == 0 )
 		{
-			if ( SVC_ApplyChallengeLimit(adr, proxy->bucket) )
+			if ( SVC_ApplyChallengeLimit(adr, proxy) )
 				continue;
 
 			if ( memcmp(lowerCaseBuffer, "\xFF\xFF\xFF\xFFgetchallenge 0 \"", 20) == 0 )
@@ -869,7 +892,7 @@ void * SV_StartProxy(void *threadArgs)
 		// Stateless messages
 		else if ( memcmp(lowerCaseBuffer, "\xFF\xFF\xFF\xFFgetstatus", 13) == 0 )
 		{
-			if ( !SVC_ApplyStatusLimit(adr, proxy->bucket) &&
+			if ( !SVC_ApplyStatusLimit(adr, proxy) &&
 			     sv_noMaster->current.integer < 2 && 
 			     ( !Sys_IsTrackerAddress(client_ip) || sv_proxiesVisibleForTrackers->current.boolean ) )
 			{
@@ -880,7 +903,7 @@ void * SV_StartProxy(void *threadArgs)
 		}
 		else if ( memcmp(lowerCaseBuffer, "\xFF\xFF\xFF\xFFgetinfo", 11) == 0 )
 		{
-			if ( !SVC_ApplyInfoLimit(adr, proxy->bucket) && 
+			if ( !SVC_ApplyInfoLimit(adr, proxy) && 
 			     sv_noMaster->current.integer < 2 &&
 			     ( !Sys_IsTrackerAddress(client_ip) || sv_proxiesVisibleForTrackers->current.boolean ) )
 			{
