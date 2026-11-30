@@ -14,6 +14,7 @@ int GetProtocolFromShortVersion(const char *shortVersion);
 const char * GetShortVersionFromProtocol(int protocol);
 
 qboolean IsLocalIPAddress(unsigned char *ip);
+const char * AdrToStringNoPort(netadr_t a);
 
 #ifndef Q_vsnprintf
 int Q_vsnprintf(char *s0, size_t size, const char *fmt, va_list args);

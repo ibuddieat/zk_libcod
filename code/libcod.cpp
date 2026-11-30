@@ -2115,16 +2115,6 @@ void hook_ClientCommand(int clientNum)
 	playerCommand = qfalse;
 }
 
-const char * hook_SV_Cmd_Argv_in_SV_AuthorizeIpPacket(int arg)
-{
-	const char *s = Cmd_Argv(arg);
-
-	if ( sv_cracked->current.boolean && strcmp(s, "deny") == 0 )
-		return "accept";
-
-	return s;
-}
-
 void custom_ClientUserinfoChanged(int clientNum)
 {
 	if ( Scr_IsSystemActive() && sv.state == SS_GAME && codecallback_userinfochanged )
@@ -5220,11 +5210,72 @@ bool SVC_SpamCallback(const char *str, const char *ip)
 	return false;
 }
 
+#define IP_BAN_LIST_NAME "iplist.txt"
+bool SV_IsBannedIp(netadr_t adr)
+{
+	bool banned;
+	char *file;
+	const char *token;
+	const char *text;
+
+	if ( FS_ReadFile(IP_BAN_LIST_NAME, (void **)&file) < 0 )
+		return false;
+
+	text = file;
+	banned = false;
+
+	while ( 1 )
+	{
+		token = Com_Parse(&text);
+
+		if ( !token[0] )
+			break;
+
+		if ( strcmp(token, AdrToStringNoPort(adr)) == 0 )
+		{
+			banned = true;
+			break;
+		}
+
+		Com_SkipRestOfLine(&text);
+	}
+
+	FS_FreeFile(file);
+
+	return banned;
+}
+
+const char * SV_ConnectBanMessage(netadr_t adr, int guid)
+{
+	if ( SV_IsBannedIp(adr) )
+	{
+		Com_Printf("rejected connection from permanently banned IP %s\n", AdrToStringNoPort(adr));
+		return "\x15You are permanently banned from this server";
+	}
+
+	if ( SV_IsBannedGuid(guid) )
+	{
+		Com_Printf("rejected connection from permanently banned GUID %i\n", guid);
+		return "\x15You are permanently banned from this server";
+	}
+
+	if ( SV_IsTempBannedGuid(guid) )
+	{
+		Com_Printf("rejected connection from temporarily banned GUID %i\n", guid);
+		return "\x15You are temporarily banned from this server";
+	}
+
+	return NULL;
+}
+
 void custom_SV_AuthorizeIpPacket(netadr_t from)
 {
 	int challenge;
 	int i;
-	const char *authorizationState;
+	const char *s;
+	const char *r;
+	const char *p;
+	char ret[1024];
 
 	/* New code start: Rate limiting */
 	if ( SVC_ApplyAuthorizeIpPacketLimit(from, NULL) )
@@ -5238,6 +5289,12 @@ void custom_SV_AuthorizeIpPacket(netadr_t from)
 	}
 
 	challenge = atoi(SV_Cmd_Argv(1));
+
+	// New: Cleared slots have challenge 0
+	if ( !challenge )
+	{
+		return;
+	}
 
 	for ( i = 0; i < MAX_CHALLENGES; i++ )
 	{
@@ -5253,6 +5310,12 @@ void custom_SV_AuthorizeIpPacket(netadr_t from)
 		return;
 	}
 
+	svs.challenges[i].pingTime = svs.time;
+	s = SV_Cmd_Argv(2);
+	r = SV_Cmd_Argv(3);
+	p = SV_Cmd_Argv(5);
+	I_strncpyz(svs.challenges[i].PBguid, p, sizeof(svs.challenges[i].PBguid));
+
 	/* New code start: Store authorization state response for CoD2x
 	 compatibility. Known stock values:
 	    BAD_CDKEY
@@ -5261,11 +5324,99 @@ void custom_SV_AuthorizeIpPacket(netadr_t from)
 	    INVALID_CDKEY
 	    KEY_IS_GOOD
 	*/
-	authorizationState = Cmd_Argv(3);
-	I_strncpyz(authorizationStates[i], authorizationState, MAX_AUTHORIZATION_STATE_STRING_LENGTH);
+	I_strncpyz(authorizationStates[i], r, MAX_AUTHORIZATION_STATE_STRING_LENGTH);
 	/* New code end */
 
-	SV_AuthorizeIpPacket(from);
+	/* New code start: sv_cracked dvar */
+	if ( sv_cracked->current.boolean )
+	{
+		s = "accept";
+		r = "KEY_IS_GOOD";
+	}
+	/* New code end */
+
+	if ( !I_stricmp(s, "demo") )
+	{
+		if ( Dvar_GetBool("fs_restrict") )
+		{
+			NET_OutOfBandPrint(NS_SERVER, svs.challenges[i].adr,
+			                   va("challengeResponse %i", svs.challenges[i].challenge));
+			return;
+		}
+		NET_OutOfBandPrint(NS_SERVER, svs.challenges[i].adr, "error\nEXE_ERR_NOT_A_DEMO_SERVER");
+		memset(&svs.challenges[i], 0, sizeof(svs.challenges[i]));
+		return;
+	}
+
+	if ( !I_stricmp(s, "accept") )
+	{
+		int guid = atoi(SV_Cmd_Argv(4));
+		
+		// New: Removed svs.challenges[i].guid = guid; assignment from here
+
+		// New: Here was a call to SV_IsBannedGuid instead
+		const char *banMessage = SV_ConnectBanMessage(svs.challenges[i].adr, guid);
+
+		if ( banMessage )
+		{
+			NET_OutOfBandPrint(NS_SERVER, svs.challenges[i].adr, va("error\n%s", banMessage));
+			memset(&svs.challenges[i], 0, sizeof(svs.challenges[i]));
+			return;
+		}
+
+		if ( !svs.challenges[i].connected )
+		{
+			// New: Assign GUID only before the client connects. A reply can
+			// come from any address, and a reconnect with the same challenge
+			// takes this GUID
+			svs.challenges[i].guid = guid;
+
+			NET_OutOfBandPrint(NS_SERVER, svs.challenges[i].adr,
+			                   va("challengeResponse %i", svs.challenges[i].challenge));
+			return;
+		}
+
+		return;
+	}
+
+	if ( I_stricmp(s, "deny") )
+	{
+		if ( !r || !r[0] )
+		{
+			NET_OutOfBandPrint(NS_SERVER, svs.challenges[i].adr, "error\nEXE_ERR_BAD_CDKEY");
+		}
+		else
+		{
+			// New: Fixed buffer overflow via sprintf
+			snprintf(ret, sizeof(ret), "error\n%s", r);
+			NET_OutOfBandPrint(NS_SERVER, svs.challenges[i].adr, ret);
+		}
+		memset( &svs.challenges[i], 0, sizeof( svs.challenges[i] ) );
+		return;
+	}
+
+	if ( !r || !r[0] )
+	{
+		NET_OutOfBandPrint(NS_SERVER, svs.challenges[i].adr, "error\nEXE_ERR_CDKEY_IN_USE");
+		memset( &svs.challenges[i], 0, sizeof( svs.challenges[i] ) );
+		return;
+	}
+	else
+	{
+		if ( !I_stricmp(r, "CLIENT_UNKNOWN_TO_AUTH") || !I_stricmp(r, "BAD_CDKEY") )
+		{
+			NET_OutOfBandPrint(NS_SERVER, svs.challenges[i].adr, "needcdkey");
+			memset(&svs.challenges[i], 0, sizeof(svs.challenges[i]));
+			return;
+		}
+
+		if ( !I_stricmp(r, "INVALID_CDKEY") || !I_stricmp(r, "BANNED_CDKEY") )
+		{
+			NET_OutOfBandPrint(NS_SERVER, svs.challenges[i].adr, "error\nEXE_ERR_BAD_CDKEY");
+			memset(&svs.challenges[i], 0, sizeof(svs.challenges[i]));
+			return;
+		}
+	}
 }
 
 void custom_SVC_Info(netadr_t from)
@@ -11087,8 +11238,7 @@ void custom_SV_ConnectionlessPacket(netadr_t from, msg_t *msg)
 		else if ( !I_stricmp(c, "ipAuthorize") )
 		{
 			// New: Removed call to SV_UpdateLastTimeMasterServerCommunicated
-			// New: Replaced call to original SV_AuthorizeIpPacket
-			custom_SV_AuthorizeIpPacket(from);
+			SV_AuthorizeIpPacket(from);
 		}
 		else if ( !I_stricmp(c, "rcon") )
 		{
@@ -11555,13 +11705,6 @@ int hook_sprintf_in_Scr_AddFields(char *buf, const char *format, char *path, cha
 	// New: Fixed buffer overflow via sprintf, see:
 	// https://github.com/voron00/CoD2rev_Server/pull/4/files
 	return snprintf(buf, MAX_QPATH, format, path, field);
-}
-
-int hook_sprintf_in_SV_AuthorizeIpPacket(char *buf, const char *format, char *error)
-{
-	// New: Fixed buffer overflow via sprintf, see:
-	// https://github.com/voron00/CoD2rev_Server/pull/4/files
-	return snprintf(buf, 1024, format, error);
 }
 
 int hook_sprintf_in_FX_ParseEffect(char *buf, const char *format, char *filename)
@@ -12382,10 +12525,8 @@ public:
 		cracking_hook_call(0x0806DC09, (int)hook_sprintf_in_Scr_LoadAnimTreeInternal);
 		cracking_hook_call(0x081393BC, (int)hook_sprintf_in_SE_R_ListFiles);
 		cracking_hook_call(0x0813944A, (int)hook_sprintf_in_SE_R_ListFiles);
-		cracking_hook_call(0x0808E16A, (int)hook_sprintf_in_SV_AuthorizeIpPacket);
 		cracking_hook_call(0x0808C9EB, (int)hook_strcpy_in_SV_ConSay_f);
 		cracking_hook_call(0x0808CB15, (int)hook_strcpy_in_SV_ConTell_f);
-		cracking_hook_call(0x0808DB12, (int)hook_SV_Cmd_Argv_in_SV_AuthorizeIpPacket);
 		cracking_hook_call(0x08070BE7, (int)Scr_GetCustomFunction);
 		cracking_hook_call(0x08070E0B, (int)Scr_GetCustomMethod);
 		cracking_hook_call(0x0808402E, (int)VM_ExecuteSaveReturnValue); // Scr_ExecThread
@@ -12624,6 +12765,7 @@ public:
 		cracking_hook_function(0x08096ED6, (int)custom_SV_MasterHeartbeat);
 		cracking_hook_function(0x0810FDFE, (int)custom_G_RunMover);
 		cracking_hook_function(0x080B8802, (int)custom_Info_SetValueForKey_Big);
+		cracking_hook_function(0x0808DA2A, (int)custom_SV_AuthorizeIpPacket);
 
 		#if COMPILE_JUMP == 1
 		cracking_hook_function(0x080DC8CA, (int)Jump_ReduceFriction);

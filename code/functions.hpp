@@ -78,6 +78,12 @@ static const SV_InitArchivedSnapshot_t SV_InitArchivedSnapshot = (SV_InitArchive
 typedef void (*SV_InitGameProgs_t)(int savepersist);
 static const SV_InitGameProgs_t SV_InitGameProgs = (SV_InitGameProgs_t)0x080926B0;
 
+typedef qboolean (*SV_IsBannedGuid_t)(int guid);
+static const SV_IsBannedGuid_t SV_IsBannedGuid = (SV_IsBannedGuid_t)0x0808D630;
+
+typedef qboolean (*SV_IsTempBannedGuid_t)(int guid);
+static const SV_IsTempBannedGuid_t SV_IsTempBannedGuid = (SV_IsTempBannedGuid_t)0x0808D5AC;
+
 typedef qboolean (*SV_IsLocalClient_t)(int clientNum);
 static const SV_IsLocalClient_t SV_IsLocalClient = (SV_IsLocalClient_t)0x08092472;
 
@@ -137,6 +143,9 @@ static const Com_PrintMessage_t Com_PrintMessage = (Com_PrintMessage_t)0x08060C2
 
 typedef char * (*Com_Parse_t)(const char *(*data_p));
 static const Com_Parse_t Com_Parse = (Com_Parse_t)0x080B6DB2;
+
+typedef void (*Com_SkipRestOfLine_t)(const char *(*data));
+static const Com_SkipRestOfLine_t Com_SkipRestOfLine = (Com_SkipRestOfLine_t)0x080B6F90;
 
 typedef void (*Com_BeginRedirect_t)(char *buffer, int buffersize, void (*flush)(char *));
 static const Com_BeginRedirect_t Com_BeginRedirect = (Com_BeginRedirect_t)0x08060BA2;
@@ -251,6 +260,9 @@ static const FS_Shutdown_t FS_Shutdown = (FS_Shutdown_t)0x080A2BA8;
 
 typedef void (*FS_BuildOSPath_t)(const char *base, const char *game, const char *qpath, char *ospath);
 static const FS_BuildOSPath_t FS_BuildOSPath = (FS_BuildOSPath_t)0x0809EAB0;
+
+typedef void (*FS_FreeFile_t)(void *buffer);
+static const FS_FreeFile_t FS_FreeFile = (FS_FreeFile_t)0x080A0B8A;
 
 typedef xfunction_t (*Scr_GetFunction_t)(const char **v_functionName, qboolean *v_developer);
 static const Scr_GetFunction_t Scr_GetFunction = (Scr_GetFunction_t)0x08117CB2;
