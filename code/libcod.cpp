@@ -5864,6 +5864,57 @@ void custom_SVC_Status(netadr_t from)
 	LargeLocalDestructor(&buf);
 }
 
+void custom_SV_VoicePacket(netadr_t from, msg_t *msg)
+{
+	int qport;
+	int i;
+	client_t *cl;
+
+	qport = MSG_ReadShort(msg);
+	for ( i = 0, cl = svs.clients; i < sv_maxclients->current.integer; i++, cl++ )
+	{
+		if ( !cl->state )
+		{
+			continue;
+		}
+
+		if ( !NET_CompareBaseAdr(from, cl->netchan.remoteAddress) )
+		{
+			continue;
+		}
+
+		if ( cl->netchan.qport != qport )
+		{
+			continue;
+		}
+
+		if ( cl->netchan.remoteAddress.port != from.port )
+		{
+			// New: Anyone behind the same IP could take the client's address,
+			// talk as the client and keep it from timing out. Therefore, the
+			// port translation fixup has been removed from here. It is still
+			// done in SV_PacketEvent where the sequence is checked
+			continue;
+		}
+
+		if ( cl->state == CS_ZOMBIE )
+		{
+			continue;
+		}
+
+		cl->lastPacketTime = svs.time;
+
+		if ( cl->state < CS_ACTIVE )
+		{
+			SV_PreGameUserVoice(cl, msg);
+			return;
+		}
+
+		SV_UserVoice(cl, msg);
+		return;
+	}
+}
+
 void custom_SVC_RemoteCommand(netadr_t from, msg_t *msg, qboolean from_script)
 {
 	char *sv_outputbuf;
@@ -11411,12 +11462,13 @@ void custom_SV_PacketEvent(netadr_t from, msg_t *msg)
 	int qport;
 	client_t *cl;
 	int i;
+	int sequence; // New
 
 	if ( msg->cursize < 4 || *(int *)msg->data != -1 )
 	{
 		SV_ResetSkeletonCache();
 		MSG_BeginReading(msg);
-		MSG_ReadLong(msg);
+		sequence = MSG_ReadLong(msg) & 0x7FFFFFFF; // Without fragment bit
 		qport = MSG_ReadShort(msg);
 		cl = svs.clients;
 		for ( i = 0; i < sv_maxclients->current.integer; i++, cl++ )
@@ -11425,6 +11477,16 @@ void custom_SV_PacketEvent(netadr_t from, msg_t *msg)
 			{
 				if ( cl->netchan.remoteAddress.port != from.port )
 				{
+					/* New code start: Anyone behind the same IP could take the
+					 client's address with a guessed qport, and a huge sequence
+					 then made the client's own packets look old until it timed
+					 out. A translated port must continue the client's sequence */
+					if ( sequence - cl->netchan.incomingSequence <= 0 || sequence - cl->netchan.incomingSequence > 1024 )
+					{
+						return;
+					}
+					/* New code end */
+
 					Com_Printf("SV_ReadPackets: fixing up a translated port\n");
 					cl->netchan.remoteAddress.port = from.port;
 				}
@@ -12908,6 +12970,7 @@ public:
 		cracking_hook_function(0x080B8802, (int)custom_Info_SetValueForKey_Big);
 		cracking_hook_function(0x0808DA2A, (int)custom_SV_AuthorizeIpPacket);
 		cracking_hook_function(0x08090534, (int)custom_SV_VerifyIwds_f);
+		cracking_hook_function(0x08094B56, (int)custom_SV_VoicePacket);
 
 		#if COMPILE_JUMP == 1
 		cracking_hook_function(0x080DC8CA, (int)Jump_ReduceFriction);

@@ -426,6 +426,12 @@ static const SV_ShowClientUnAckCommands_t SV_ShowClientUnAckCommands = (SV_ShowC
 typedef void (*SV_UpdateServerCommandsToClientRecover_t)(client_t *client, msg_t *msg, int iMsgSize);
 static const SV_UpdateServerCommandsToClientRecover_t SV_UpdateServerCommandsToClientRecover = (SV_UpdateServerCommandsToClientRecover_t)0x080989C0;
 
+typedef void (*SV_PreGameUserVoice_t)(client_t *cl, msg_t *msg);
+static const SV_PreGameUserVoice_t SV_PreGameUserVoice = (SV_PreGameUserVoice_t)0x0809C3C6;
+
+typedef void (*SV_UserVoice_t)(client_t *cl, msg_t *msg);
+static const SV_UserVoice_t SV_UserVoice = (SV_UserVoice_t)0x0809C2EE;
+
 typedef void (*SV_SendClientVoiceData_t)(client_t *cl);
 static const SV_SendClientVoiceData_t SV_SendClientVoiceData = (SV_SendClientVoiceData_t)0x0809C0A2;
 
