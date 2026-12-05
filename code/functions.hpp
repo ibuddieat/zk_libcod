@@ -1164,10 +1164,10 @@ static const Com_Filter_t Com_Filter = (Com_Filter_t)0x080AC670;
 typedef void (*SV_DObjDumpInfo_t)(gentity_t *ent);
 static const SV_DObjDumpInfo_t SV_DObjDumpInfo = (SV_DObjDumpInfo_t)0x08091E98;
 
-typedef qboolean (*DObjSkelExists_t)(DObj *dobj, int skelTimeStamp);
+typedef qboolean (*DObjSkelExists_t)(const DObj *obj, int skelTimeStamp);
 static const DObjSkelExists_t DObjSkelExists = (DObjSkelExists_t)0x080BA97A;
 
-typedef int (*SV_DObjGetBoneIndex_t)(gentity_t *ent, uint boneIndex);
+typedef int (*SV_DObjGetBoneIndex_t)(gentity_t *ent, uint boneName);
 static const SV_DObjGetBoneIndex_t SV_DObjGetBoneIndex = (SV_DObjGetBoneIndex_t)0x080921AC;
 
 typedef void (*BG_AddPredictableEventToPlayerstate_t)(int newEvent, unsigned int eventParm, playerState_t *ps);
@@ -1572,8 +1572,11 @@ static const CM_LinkEntity_t CM_LinkEntity = (CM_LinkEntity_t)0x0805E390;
 typedef int (*DObjHasContents_t)(DObj *obj, int contentmask);
 static const DObjHasContents_t DObjHasContents = (DObjHasContents_t)0x080BBCD0;
 
-typedef void (*DObjGetBounds_t)(DObj *dobj, float *min, float *max);
+typedef void (*DObjGetBounds_t)(const DObj *obj, float *min, float *max);
 static const DObjGetBounds_t DObjGetBounds = (DObjGetBounds_t)0x080BAA78;
+
+typedef const char * (*DObjGetBoneName_t)(const DObj *obj, int boneIndex);
+static const DObjGetBoneName_t DObjGetBoneName = (DObjGetBoneName_t)0x080BB0EE;
 
 typedef void (*DObjTraceline_t)(DObj *obj, float *start, float *end, unsigned char *priorityMap, DObjTrace_t *trace);
 static const DObjTraceline_t DObjTraceline = (DObjTraceline_t)0x080BB27E;

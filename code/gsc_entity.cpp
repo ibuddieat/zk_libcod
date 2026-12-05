@@ -224,6 +224,51 @@ void gsc_entity_hastag(scr_entref_t ref)
 	stackPushInt(1);
 }
 
+void gsc_entity_gettags(scr_entref_t ref)
+{
+	int id = ref.entnum;
+	gentity_t *ent = &g_entities[id];
+	DObj *obj = Com_GetServerDObj(ent->s.number);
+	int bones;
+
+	if ( !obj )
+	{
+		if ( !ent->model )
+		{
+			stackError("gsc_entity_gettags() entity has no model");
+			stackPushUndefined();
+			return;
+		}
+
+		// Happens when a player that has been assigned a model but was not yet
+		// spawned or the call to getTags comes in the same server frame as the
+		// Spawn and SetModel combination
+		Com_DPrintf("gsc_entity_gettags() entity model \'%s\' is invalid\n", G_ModelName(ent->model));
+		stackPushUndefined();
+		return;
+	}
+
+    bones = obj->numBones;
+	if ( !bones )
+	{
+		stackPushUndefined();
+		return;
+	}
+
+	if ( bones == 1 && !*DObjGetBoneName(obj, 0) )
+	{
+		stackPushUndefined(); // Model has no named bones, just an origin
+		return;
+	}
+
+	stackPushArray();
+	for ( int j = 0; j < bones; j++ )
+	{
+		stackPushString(DObjGetBoneName(obj, j));
+		stackPushArrayLast();
+	}
+}
+
 void gsc_entity_islinkedto(scr_entref_t ref)
 {
 	int id = ref.entnum;

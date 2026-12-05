@@ -18,6 +18,7 @@ void gsc_entity_getitemquantity(scr_entref_t ref);
 void gsc_entity_getmaxentityvelocity(scr_entref_t ref);
 void gsc_entity_gettagangles(scr_entref_t ref);
 void gsc_entity_gettagorigin(scr_entref_t ref);
+void gsc_entity_gettags(scr_entref_t ref);
 void gsc_entity_getturretowner(scr_entref_t ref);
 void gsc_entity_getvmax(scr_entref_t ref);
 void gsc_entity_getvmin(scr_entref_t ref);

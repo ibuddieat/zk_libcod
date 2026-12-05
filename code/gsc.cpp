@@ -413,6 +413,7 @@ scr_method_t scriptMethods[] =
 	{"getMaxEntityVelocity", gsc_entity_getmaxentityvelocity, 0},
 	{"getTagAngles", gsc_entity_gettagangles, 0},
 	{"getTagOrigin", gsc_entity_gettagorigin, 0},
+	{"getTags", gsc_entity_gettags, 0},
 	{"getTurretOwner", gsc_entity_getturretowner, 0},
 	{"getVmax", gsc_entity_getvmax, 0},
 	{"getVmin", gsc_entity_getvmin, 0},

@@ -15,6 +15,7 @@
   * `<entity> getMaxEntityVelocity()`
   * `<entity> getTagAngles(<tag name>)`
   * `<entity> getTagOrigin(<tag name>)`
+  * `<entity> getTags()`
   * `<entity> getVmax()`
   * `<entity> getVmin()`
   * `<entity> hasTag(<tag name>)`
