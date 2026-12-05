@@ -213,7 +213,6 @@ cHook *hook_ScriptMover_RotateSpeed;
 cHook *hook_SV_AddOperatorCommands;
 cHook *hook_SV_ClientThink;
 cHook *hook_SV_FinalMessage;
-cHook *hook_SV_VerifyIwds_f;
 cHook *hook_Sys_Print;
 cHook *hook_Sys_Quit;
 cHook *hook_UpdateIPBans;
@@ -4803,27 +4802,153 @@ char * custom_va(const char *format, ...)
 
 void custom_SV_VerifyIwds_f(client_t *cl)
 {
-	if ( sv_pure->current.boolean )
+	int nChkSum, nClientIwds, nServerIwds, i, j, nCurArg;
+	int nClientChkSum[1024];
+	int nServerChkSum[1024];
+	const char *pIwds, *pArg;
+	qboolean bGood = qtrue;
+	customPlayerState_t *cps = &customPlayerState[cl - svs.clients]; // New
+
+	/* New code start: sv_verifyIwds dvar */
+	if ( !sv_verifyIwds->current.boolean )
 	{
-		/* New code start: sv_verifyIwds dvar. Also: Skip client .iwd
-		 verification for protocol 119 clients as they have different file
-		 checksums for iw_06.iwd and iw_07.iwd, in comparison to the variants
-		 used with protocol 118. The same applies for protocol 117 and
-		 iw_15.iwd */
-		if ( sv_verifyIwds->current.boolean &&
-		     !( customPlayerState[cl - svs.clients].protocolVersion == 117 ) &&
-		     !( customPlayerState[cl - svs.clients].protocolVersion == 119 ) )
+		cl->pureAuthentic = 1;
+		return;
+	}
+	/* New code end */
+
+	/* New code start: Skip client .iwd verification for protocol 119 clients
+	 as they have different file checksums for iw_06.iwd and iw_07.iwd, in
+	 comparison to the variants used with protocol 118. The same applies for
+	 protocol 117 and iw_15.iwd */
+	if ( cps->protocolVersion == 117 || cps->protocolVersion == 119 )
+	{
+		cl->pureAuthentic = 1;
+		return;
+	}
+	/* New code end */
+
+	bGood = qtrue;
+	nChkSum = 0;
+	nClientIwds = SV_Cmd_Argc();
+	nCurArg = 1;
+
+	while ( bGood )
+	{
+		if ( nClientIwds < 2 )
 		{
+			bGood = qfalse;
+			break;
+		}
+
+		pArg = SV_Cmd_Argv(nCurArg++);
+		if ( *pArg != '@' )
+		{
+			bGood = qfalse;
+			break;
+		}
+
+		for ( i = 0; nCurArg < nClientIwds; i++ )
+		{
+			nClientChkSum[i] = atoi(SV_Cmd_Argv(nCurArg++));
+		}
+
+		nClientIwds = i - 1;
+		if ( nClientIwds < 0 )
+		{
+			bGood = qfalse;
+			break;
+		}
+
+		pIwds = FS_LoadedIwdPureChecksums();
+		SV_Cmd_TokenizeString(pIwds);
+		nServerIwds = SV_Cmd_Argc();
+		if ( nServerIwds > 1024 )
+		{
+			nServerIwds = 1024;
+		}
+
+		for ( i = 0; i < nServerIwds; i++ )
+		{
+			nServerChkSum[i] = atoi(SV_Cmd_Argv(i));
+		}
+
+		/* New code start: The check below costs the square of the client's
+		 count, and distinct checksums all loaded by the server are at most as
+		 many */
+		if ( nClientIwds > nServerIwds )
+		{
+			bGood = qfalse;
+			break;
+		}
 		/* New code end */
 
-			hook_SV_VerifyIwds_f->unhook();
-			SV_VerifyIwds_f(cl);
-			hook_SV_VerifyIwds_f->hook();
-		}
-		else
+		for ( i = 0; i < nClientIwds; i++ )
 		{
-			cl->pureAuthentic = 1;
+			for ( j = 0; j < nClientIwds; j++ )
+			{
+				if ( i == j )
+				{
+					continue;
+				}
+				if ( nClientChkSum[i] == nClientChkSum[j] )
+				{
+					bGood = qfalse;
+					break;
+				}
+			}
+			if ( bGood == qfalse )
+			{
+				break;
+			}
 		}
+		if ( bGood == qfalse )
+		{
+			break;
+		}
+
+		for ( i = 0; i < nClientIwds; i++ )
+		{
+			for ( j = 0; j < nServerIwds; j++ )
+			{
+				if ( nClientChkSum[i] == nServerChkSum[j] )
+				{
+					break;
+				}
+			}
+			if ( j >= nServerIwds )
+			{
+				bGood = qfalse;
+				break;
+			}
+		}
+		if ( bGood == qfalse )
+		{
+			break;
+		}
+
+		nChkSum = sv.checksumFeed;
+		for ( i = 0; i < nClientIwds; i++ )
+		{
+			nChkSum ^= nClientChkSum[i];
+		}
+		nChkSum ^= nClientIwds;
+		if ( nChkSum != nClientChkSum[nClientIwds] )
+		{
+			bGood = qfalse;
+			break;
+		}
+
+		break;
+	}
+
+	if ( bGood )
+	{
+		cl->pureAuthentic = 1;
+	}
+	else
+	{
+		cl->pureAuthentic = 2;
 	}
 }
 
@@ -12614,8 +12739,6 @@ public:
 		hook_Dvar_TogglePrint_f->hook();
 		hook_Com_InitDvars = new cHook(0x08061D90, (int)custom_Com_InitDvars);
 		hook_Com_InitDvars->hook();
-		hook_SV_VerifyIwds_f = new cHook(0x08090534, int(custom_SV_VerifyIwds_f));
-		hook_SV_VerifyIwds_f->hook();
 		hook_G_FreeEntity = new cHook(0x0811EE50, int(custom_G_FreeEntity));
 		hook_G_FreeEntity->hook();
 		hook_G_InitGentity = new cHook(0x0811E85C, int(custom_G_InitGentity));
@@ -12784,6 +12907,7 @@ public:
 		cracking_hook_function(0x0810FDFE, (int)custom_G_RunMover);
 		cracking_hook_function(0x080B8802, (int)custom_Info_SetValueForKey_Big);
 		cracking_hook_function(0x0808DA2A, (int)custom_SV_AuthorizeIpPacket);
+		cracking_hook_function(0x08090534, (int)custom_SV_VerifyIwds_f);
 
 		#if COMPILE_JUMP == 1
 		cracking_hook_function(0x080DC8CA, (int)Jump_ReduceFriction);

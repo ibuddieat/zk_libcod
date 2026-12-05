@@ -210,6 +210,9 @@ static const FS_FOpenFileByMode_t FS_FOpenFileByMode = (FS_FOpenFileByMode_t)0x0
 typedef const char * (*FS_LoadedIwdChecksums_t)(void);
 static const FS_LoadedIwdChecksums_t FS_LoadedIwdChecksums = (FS_LoadedIwdChecksums_t)0x0806590A;
 
+typedef const char * (*FS_LoadedIwdPureChecksums_t)(void);
+static const FS_LoadedIwdPureChecksums_t FS_LoadedIwdPureChecksums = (FS_LoadedIwdPureChecksums_t)0x08065A0E;
+
 typedef const char * (*FS_LoadedIwdNames_t)(void);
 static const FS_LoadedIwdNames_t FS_LoadedIwdNames = (FS_LoadedIwdNames_t)0x08065982;
 
