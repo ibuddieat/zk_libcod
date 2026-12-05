@@ -10646,7 +10646,7 @@ void custom_G_RunFrameForEntity(gentity_t *ent)
 	}
 }
 
-qboolean custom_SV_ClientCommand(client_t *cl, msg_t *msg)
+qboolean custom_SV_ClientCommand(client_t *cl, msg_t *msg, int *executed)
 {
 	int seq;
 	char *s;
@@ -10657,38 +10657,56 @@ qboolean custom_SV_ClientCommand(client_t *cl, msg_t *msg)
 	floodprotect = true;
 	seq = MSG_ReadLong(msg);
 	s = MSG_ReadCommandString(msg);
+
 	if ( seq <= cl->lastClientCommand )
 	{
 		return qtrue;
 	}
+
 	if ( sv_showCommands->current.boolean )
 	{
 		Com_Printf("clientCommand: %i : %s\n", seq, s);
 	}
-	if ( seq <= cl->lastClientCommand + 1 )
+
+	if ( seq > cl->lastClientCommand + 1 )
 	{
-		// New: Added userinfo
-		if ( !I_strncmp("team ", s, 5) || !I_strncmp("score ", s, 6) || !I_strncmp("mr ", s, 3) || !I_strncmp("userinfo ", s, 9) )
-		{
-			floodprotect = false;
-		}
-		if ( !legacyHacks->cl_running && CS_PRIMED < cl->state && sv_floodProtect->current.boolean && svs.time < cl->nextReliableTime && floodprotect )
-		{
-			clientOk = 0;
-			Com_DPrintf("client text ignored for %s: %s\n", cl->name, Cmd_Argv(0));
-		}
-		if ( floodprotect )
-		{
-			cl->nextReliableTime = svs.time + 800;
-		}
-		SV_ExecuteClientCommand(cl, s, clientOk);
-		cl->lastClientCommand = seq;
-		Com_sprintf(cl->lastClientCommandString, MAX_STRINGLENGTH, "%s", s);
-		return qtrue;
+		Com_Printf("Client %s lost %i clientCommands\n", cl->name, ( seq - cl->lastClientCommand ) + 1);
+		SV_DropClient(cl, "EXE_LOSTRELIABLECOMMANDS");
+		return qfalse;
 	}
-	Com_Printf("Client %s lost %i clientCommands\n", cl->name, ( seq - cl->lastClientCommand ) + 1);
-	SV_DropClient(cl, "EXE_LOSTRELIABLECOMMANDS");
-	return qfalse;
+
+	/* New code start: Cap a client's max commands per frame. Flood protection
+	 only keeps commands from the game, so one message of hundreds of commands
+	 ran them all in one frame. The client sends again every command not yet
+	 acknowledged */
+	if ( ++*executed > 64 )
+	{
+		return qfalse;
+	}
+	/* New code end */
+
+	// New: Added userinfo
+	if ( !I_strncmp("team ", s, 5) || !I_strncmp("score ", s, 6) || !I_strncmp("mr ", s, 3) || !I_strncmp("userinfo ", s, 9) )
+	{
+		floodprotect = false;
+	}
+
+	if ( !legacyHacks->cl_running && CS_PRIMED < cl->state && sv_floodProtect->current.boolean && svs.time < cl->nextReliableTime && floodprotect )
+	{
+		clientOk = 0;
+		Com_DPrintf("client text ignored for %s: %s\n", cl->name, Cmd_Argv(0));
+	}
+
+	if ( floodprotect )
+	{
+		cl->nextReliableTime = svs.time + 800;
+	}
+
+	SV_ExecuteClientCommand(cl, s, clientOk);
+	cl->lastClientCommand = seq;
+	Com_sprintf(cl->lastClientCommandString, MAX_STRINGLENGTH, "%s", s);
+
+	return qtrue;
 }
 
 int TriggerDamageEntities(int *entityList)
@@ -11092,6 +11110,7 @@ void custom_SV_ExecuteClientMessage(client_t *cl, msg_t *msg)
 	LargeLocal buf;
 	msg_t decompressMsg;
 	int c;
+	int executed = 0; // New
 
 	LargeLocalConstructor(&buf, MAX_MSGLEN);
 	outputBuf = LargeLocalGetBuf(&buf);
@@ -11142,7 +11161,7 @@ void custom_SV_ExecuteClientMessage(client_t *cl, msg_t *msg)
 				LargeLocalDestructor(&buf);
 				return;
 			}
-			if ( !SV_ClientCommand(cl, &decompressMsg) )
+			if ( !custom_SV_ClientCommand(cl, &decompressMsg, &executed) )
 			{
 				LargeLocalDestructor(&buf);
 				return;
@@ -12682,7 +12701,6 @@ public:
 		cracking_hook_function(0x08121BC6, (int)custom_Player_UpdateCursorHints);
 		cracking_hook_function(0x08060C20, (int)custom_Com_PrintMessage);
 		cracking_hook_function(0x08109F5C, (int)custom_G_RunFrameForEntity);
-		cracking_hook_function(0x08090BAC, (int)custom_SV_ClientCommand);
 		cracking_hook_function(0x080F6E9E, (int)custom_StuckInClient);
 		cracking_hook_function(0x080F5682, (int)custom_G_SetClientContents);
 		cracking_hook_function(0x0809CD64, (int)custom_SV_ClipMoveToEntity);
