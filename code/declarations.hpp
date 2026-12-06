@@ -2940,7 +2940,7 @@ struct weaponParms
 	float up[3];
 	float muzzleTrace[3];
 	float gunForward[3];
-	WeaponDef_t* weapDef;
+	WeaponDef_t *weapDef;
 };
 
 struct antilagClientStore
@@ -4251,6 +4251,7 @@ typedef struct
 	const gentity_t *attacker;
 	vec3_t direction;
 	float distance;
+	int dmg;
 	float dmgScale;
 	float drag;
 	gentity_t *inflictor;

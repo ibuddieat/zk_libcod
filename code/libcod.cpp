@@ -9514,8 +9514,14 @@ qboolean custom_Bullet_Fire_Drop(droppingBullet_t *bullet, const gentity_t *infl
 	qboolean noBulletImpacts;
 	float scaleSquared;
 	float dirScale;
+	int dmgSaved;
+	int dmg;
 
 	dflags = 0;
+	dmgSaved = wp->weapDef->damage;
+	dmg = dmgSaved;
+	if ( bullet->dmg > 0 )
+		dmg = bullet->dmg;
 
 	if ( wp->weapDef->bRifleBullet )
 	{
@@ -9542,7 +9548,7 @@ qboolean custom_Bullet_Fire_Drop(droppingBullet_t *bullet, const gentity_t *infl
 	else
 		G_LocationalTrace(&trace, start, end, inflictor->s.number, contentMask, priorityMap);
 	Vec3Lerp(start, end, trace.fraction, origin);
-	G_CheckHitTriggerDamage(attacker, start, origin, wp->weapDef->damage, meansOfDeath);
+	G_CheckHitTriggerDamage(attacker, start, origin, dmg, meansOfDeath);
 	self = &g_entities[trace.entityNum];
 	VectorSubtract(end, start, dir);
 	Vec3Normalize(dir);
@@ -9635,7 +9641,9 @@ qboolean custom_Bullet_Fire_Drop(droppingBullet_t *bullet, const gentity_t *infl
 		{
 			VectorSubtract(start, origin, temp);
 			dist = VectorLength(temp);
+			wp->weapDef->damage = dmg;
 			damage = (int)((float)Bullet_CalcDamageRange(wp, dist) * dmgScale);
+			wp->weapDef->damage = dmgSaved;
 
 			// Player could execute some sort of team kill if they switch team while the bullet travels
 			G_Damage(self, attacker, attacker, wp->forward, origin, damage, dflags, meansOfDeath, (hitLocation_t)trace.partGroup, bullet->timeOffset);
@@ -9868,13 +9876,17 @@ void custom_Bullet_Fire(gentity_t *inflictor, float spread, weaponParms *wp, con
 			if ( customPlayerState[id].droppingBulletsCount >= MAX_DROPPING_BULLETS )
 			{
 				Com_DPrintf("Bullet_Fire: Too many bullets still on their way for player %d, bullet aborted\n", id);
-				if ( dmgDef ) // restore before the early return
+				if ( dmgDef ) // Restore before the early return
 					dmgDef->damage = dmgSaved;
 				return;
 			}
 
 			droppingBullet_t bullet;
 			memset(&bullet, 0, sizeof(droppingBullet_t));
+
+			// Weapon damage override, set once on dropping bullet spawn
+			if ( dmgDef )
+				bullet.dmg = dmgDef->damage;
 
 			// Factor applied on velocity, each frame; could be added as a weaponDef field
 			bullet.drag = customPlayerState[id].droppingBulletDrag;
