@@ -301,8 +301,10 @@ $cc $debug $options $constants -c dvar.cpp -o objects_$1/dvar.opp
 echo "##### COMPILE $1 LIBCOD.CPP #####"
 $cc $debug $options $constants -DGIT_HASH=\"${GIT_HASH}\" -c libcod.cpp -o objects_$1/libcod.opp
 
-echo "##### COMPILE $1 PROXY.C #####"
-$cc $debug $options $constants -c proxy/proxy.c -o objects_"$1"/proxy.opp
+if [ "$(< config.hpp grep '#define COMPILE_PROXY' | grep -o '[0-9]')" == "1" ]; then
+	echo "##### COMPILE $1 PROXY.C #####"
+	$cc $debug $options $constants -c proxy/proxy.c -o objects_"$1"/proxy.opp
+fi
 
 echo "##### COMPILE $1 QVSNPRINTF.C #####"
 $cc $debug $options $constants -c lib/qvsnprintf.c -o objects_"$1"/qvsnprintf.opp

@@ -2,7 +2,9 @@
 #include "gsc.hpp"
 #include "gsc_entity.hpp"
 #include "libcod.hpp"
+#if COMPILE_PROXY == 1
 #include "proxy/proxy.h"
+#endif
 #include "ratelimiter.hpp"
 #include "utils.hpp"
 
@@ -609,6 +611,7 @@ const char * custom_ClientConnect(unsigned int clientNum, unsigned int scriptPer
 	     || strcmp_constant_time(g_password->current.string, password) )
 	{
 		/* New code start: Save original client IP if provided by proxy */
+		#if COMPILE_PROXY == 1
 		char preProxyIP[16] = {0};
 		int preProxyPort = 0;
 		client_t *client = &svs.clients[clientNum];
@@ -651,6 +654,10 @@ const char * custom_ClientConnect(unsigned int clientNum, unsigned int scriptPer
 			// over the socket address
 			memcpy(&customPlayerState[clientNum].realAddress, &client->netchan.remoteAddress, sizeof(netadr_t));
 		}
+		#else
+		client_t *client = &svs.clients[clientNum];
+		memcpy(&customPlayerState[clientNum].realAddress, &client->netchan.remoteAddress, sizeof(netadr_t));
+		#endif
 		/* New code end*/
 		
 		/* New code start: g_banIPs dvar enforcement reimplementation */
@@ -1183,7 +1190,9 @@ void custom_SV_SpawnServer(char *server)
 	sv.state = SS_GAME;
 	SV_Heartbeat_f();
 
+	#if COMPILE_PROXY == 1
 	SV_SetupProxies(); // New
+	#endif
 
 	reservedConfigstringBufferSizeUsage = 0; // New
 
@@ -1292,7 +1301,9 @@ void custom_Sys_Quit(void)
 	#endif
 
 	// Any proxy threads to cleanup?
+	#if COMPILE_PROXY == 1
 	SV_ShutdownProxies();
+	#endif
 
 	// Release HTTP and WebSocket connections
 	#if COMPILE_HTTP == 1
@@ -1393,8 +1404,10 @@ void custom_SV_DirectConnect(netadr_t from)
 					 connections while proxies are enabled. This is to avoid
 					 GUID duplicates, independent from the value of the
 					 net_lanauthorize dvar */
+					#if COMPILE_PROXY == 1
 					if ( Sys_IsLANAddress(from) && SV_IsAnyProxyStarted() )
 						break;
+					#endif
 					/* New code end */
 
 					I_strncpyz(authorizationStatus, authorizationStates[i], MAX_AUTHORIZATION_STATE_STRING_LENGTH); // New
@@ -12986,6 +12999,7 @@ inline std::string GetBuildConfigString()
     ss << "  COMPILE_BSP          : " << (COMPILE_BSP ? "ON" : "OFF") << "\n";
     ss << "  COMPILE_HTTP         : " << (COMPILE_HTTP ? "ON" : "OFF") << "\n";
     ss << "  COMPILE_JUMP         : " << (COMPILE_JUMP ? "ON" : "OFF") << "\n";
+    ss << "  COMPILE_PROXY        : " << (COMPILE_PROXY ? "ON" : "OFF") << "\n";
     ss << "  COMPILE_SPEEX        : " << (COMPILE_SPEEX ? "ON" : "OFF") << "\n";
 
     return ss.str();

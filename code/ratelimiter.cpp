@@ -3,10 +3,10 @@
 
 #include "gsc.hpp"
 #include "libcod.hpp"
+#if COMPILE_PROXY == 1
 #include "proxy/proxy.h"
+#endif
 #include "utils.hpp"
-
-#include <pthread.h>
 
 // This is deliberately quite large to make it more of an effort to DoS
 #define MAX_BUCKETS	16384
@@ -142,6 +142,7 @@ bool SVC_RateLimit(leakyBucket_t *bucket, int burst, int period)
 	return true;
 }
 
+#if COMPILE_PROXY == 1
 bool IsProxySource(netadr_t from)
 {
 	// Requests directed to the proxy ports will pass through this twice, once
@@ -158,6 +159,7 @@ bool IsProxySource(netadr_t from)
 	// and rcon is protected.
 	return Sys_IsProxyAddress(from);
 }
+#endif
 
 bool SVC_RateLimitAddress(netadr_t from, int burst, int period)
 {
@@ -175,8 +177,10 @@ bool SVC_ApplyConnectLimit(netadr_t from, proxy_t *proxy)
 		index = proxy->bucket;
 
 	// Avoid rate-limiting proxied connections twice
+	#if COMPILE_PROXY == 1
 	if ( IsProxySource(from) )
 		return false;
+	#endif
 
 	// Prevent using connect as an amplifier
 	if ( SVC_RateLimitAddress(from, 10, 1000) )
@@ -185,8 +189,13 @@ bool SVC_ApplyConnectLimit(netadr_t from, proxy_t *proxy)
 		if ( SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
 			return true;
 
+		#if COMPILE_PROXY == 1
 		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("CONNECT:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SV_DirectConnect: rate limit from %s exceeded, dropping request\n", SV_ProxyAdrToString(proxy, from));
+		#else
+		if ( !SVC_SpamCallback("CONNECT:ADDRESS", NET_AdrToString(from)) )
+			Com_DPrintf("SV_DirectConnect: rate limit from %s exceeded, dropping request\n", NET_AdrToString(from));
+		#endif
 		return true;
 	}
 
@@ -194,7 +203,9 @@ bool SVC_ApplyConnectLimit(netadr_t from, proxy_t *proxy)
 	// excess outbound bandwidth usage when being flooded inbound
 	if ( SVC_RateLimit(&outboundLeakyBuckets[index], 10, 100) )
 	{
-		Com_DPrintf("SV_DirectConnect: rate limit exceeded, dropping request\n");
+		// Cap rate limit hit messages too
+		if ( !SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
+			Com_DPrintf("SV_DirectConnect: rate limit exceeded, dropping request\n");
 		return true;
 	}
 
@@ -249,9 +260,11 @@ bool SVC_ApplyStatusLimit(netadr_t from, proxy_t *proxy)
 	if ( proxy )
 		index = proxy->bucket;
 
+	#if COMPILE_PROXY == 1
 	// Avoid rate-limiting proxied connections twice
 	if ( IsProxySource(from) )
 		return false;
+	#endif
 
 	// Prevent using getstatus as an amplifier
 	if ( SVC_RateLimitAddress(from, 10, 1000) )
@@ -260,8 +273,13 @@ bool SVC_ApplyStatusLimit(netadr_t from, proxy_t *proxy)
 		if ( SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
 			return true;
 
+		#if COMPILE_PROXY == 1
 		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("STATUS:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SVC_Status: rate limit from %s exceeded, dropping request\n", SV_ProxyAdrToString(proxy, from));
+		#else
+		if ( !SVC_SpamCallback("STATUS:ADDRESS", NET_AdrToString(from)) )
+			Com_DPrintf("SVC_Status: rate limit from %s exceeded, dropping request\n", NET_AdrToString(from));
+		#endif
 		return true;
 	}
 
@@ -269,6 +287,10 @@ bool SVC_ApplyStatusLimit(netadr_t from, proxy_t *proxy)
 	// excess outbound bandwidth usage when being flooded inbound
 	if ( SVC_RateLimit(&outboundLeakyBuckets[index], 10, 100) )
 	{
+		// Cap rate limit hit messages too
+		if ( SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
+			return true;
+
 		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("STATUS:GLOBAL", NET_AdrToString(from)) )
 			Com_DPrintf("SVC_Status: rate limit exceeded, dropping request\n");
 		return true;
@@ -284,8 +306,10 @@ bool SVC_ApplyChallengeLimit(netadr_t from, proxy_t *proxy)
 		index = proxy->bucket;
 
 	// Avoid rate-limiting proxied connections twice
+	#if COMPILE_PROXY == 1
 	if ( IsProxySource(from) )
 		return false;
+	#endif
 
 	// Prevent using getchallenge as an amplifier
 	if ( SVC_RateLimitAddress(from, 10, 1000) )
@@ -294,8 +318,13 @@ bool SVC_ApplyChallengeLimit(netadr_t from, proxy_t *proxy)
 		if ( SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
 			return true;
 
+		#if COMPILE_PROXY == 1
 		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("CHALLENGE:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SV_GetChallenge: rate limit from %s exceeded, dropping request\n", SV_ProxyAdrToString(proxy, from));
+		#else
+		if ( !SVC_SpamCallback("CHALLENGE:ADDRESS", NET_AdrToString(from)) )
+			Com_DPrintf("SV_GetChallenge: rate limit from %s exceeded, dropping request\n", NET_AdrToString(from));
+		#endif
 		return true;
 	}
 
@@ -303,6 +332,10 @@ bool SVC_ApplyChallengeLimit(netadr_t from, proxy_t *proxy)
 	// excess outbound bandwidth usage when being flooded inbound
 	if ( SVC_RateLimit(&outboundLeakyBuckets[index], 10, 100) )
 	{
+		// Cap rate limit hit messages too
+		if ( SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
+			return true;
+
 		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("CHALLENGE:GLOBAL", NET_AdrToString(from)) )
 			Com_DPrintf("SV_GetChallenge: rate limit exceeded, dropping request\n");
 		return true;
@@ -317,9 +350,11 @@ bool SVC_ApplyAuthorizeIpPacketLimit(netadr_t from, proxy_t *proxy)
 	if ( proxy )
 		index = proxy->bucket;
 
+	#if COMPILE_PROXY == 1
 	// Avoid rate-limiting proxied connections twice
 	if ( IsProxySource(from) )
 		return false;
+	#endif
 
 	// Prevent ipAuthorize log spam DoS
 	if ( SVC_RateLimitAddress(from, 20, 100) )
@@ -328,8 +363,13 @@ bool SVC_ApplyAuthorizeIpPacketLimit(netadr_t from, proxy_t *proxy)
 		if ( SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
 			return true;
 
+		#if COMPILE_PROXY == 1
 		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("AUTHORIZE:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SV_AuthorizeIpPacket: rate limit from %s exceeded, dropping request\n", SV_ProxyAdrToString(proxy, from));
+		#else
+		if ( !SVC_SpamCallback("AUTHORIZE:ADDRESS", NET_AdrToString(from)) )
+			Com_DPrintf("SV_AuthorizeIpPacket: rate limit from %s exceeded, dropping request\n", NET_AdrToString(from));
+		#endif
 		return true;
 	}
 
@@ -337,6 +377,10 @@ bool SVC_ApplyAuthorizeIpPacketLimit(netadr_t from, proxy_t *proxy)
 	// excess outbound bandwidth usage when being flooded inbound
 	if ( SVC_RateLimit(&outboundLeakyBuckets[index], 20, 100) )
 	{
+		// Cap rate limit hit messages too
+		if ( SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
+			return true;
+
 		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("AUTHORIZE:GLOBAL", NET_AdrToString(from)) )
 			Com_DPrintf("SV_AuthorizeIpPacket: rate limit exceeded, dropping request\n");
 		return true;
@@ -351,9 +395,11 @@ bool SVC_ApplyInfoLimit(netadr_t from, proxy_t *proxy)
 	if ( proxy )
 		index = proxy->bucket;
 
+	#if COMPILE_PROXY == 1
 	// Avoid rate-limiting proxied connections twice
 	if ( IsProxySource(from) )
 		return false;
+	#endif
 
 	// Prevent using getinfo as an amplifier
 	if ( SVC_RateLimitAddress(from, 10, 1000) )
@@ -362,8 +408,13 @@ bool SVC_ApplyInfoLimit(netadr_t from, proxy_t *proxy)
 		if ( SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
 			return true;
 
+		#if COMPILE_PROXY == 1
 		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("INFO:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SVC_Info: rate limit from %s exceeded, dropping request\n", SV_ProxyAdrToString(proxy, from));
+		#else
+		if ( !SVC_SpamCallback("INFO:ADDRESS", NET_AdrToString(from)) )
+			Com_DPrintf("SVC_Info: rate limit from %s exceeded, dropping request\n", NET_AdrToString(from));
+		#endif
 		return true;
 	}
 
@@ -371,6 +422,10 @@ bool SVC_ApplyInfoLimit(netadr_t from, proxy_t *proxy)
 	// excess outbound bandwidth usage when being flooded inbound
 	if ( SVC_RateLimit(&outboundLeakyBuckets[index], 10, 100) )
 	{
+		// Cap rate limit hit messages too
+		if ( SVC_RateLimit(&spamLogsLeakyBucket, 5, 1000) )
+			return true;
+
 		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("INFO:GLOBAL", NET_AdrToString(from)) )
 			Com_DPrintf("SVC_Info: rate limit exceeded, dropping request\n");
 		return true;
