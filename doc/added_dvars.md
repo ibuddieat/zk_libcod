@@ -174,7 +174,7 @@
   * `net_noFragmentationDelay`
     * Type: Boolean
     * Default: False
-    * Effect: If true, the server will send out all pending network fragments instead of a single fragment per server frame. This can improve lag in busy game conditions (i.e., many players and many entities updated at a time), while also increasing server load (higher network I/O).
+    * Effect: If true, the server will send out all pending network fragments instead of a single fragment per server frame. This can improve lag in busy game conditions (i.e., many players and many entities updated at a time), while also increasing server load (higher network I/O). Currently considered experimental, as it can cause connectivity issues (failing to connect, lag) for players with a high ping.
   * `scr_json_async_max_jobs`
     * Type: Integer
     * Default: 64
@@ -258,7 +258,7 @@
   * `sv_fastDownload`
     * Type: Boolean
     * Default: False
-    * Effect: Enable this for higher direct download speeds. Does not affect HTTP-based downloads. Currently considered experimental. May cause clients with an unstable internet connection to get stuck in the download process without an error message on the client side, requiring a manual reconnect.
+    * Effect: Enable this for higher direct download speeds. Does not affect HTTP-based downloads. Currently considered experimental. May cause clients with an unstable internet connection to get stuck in the download process without an error message on the client side, requiring a manual reconnect. Also, it can have a negative impact on download speeds for players with a high ping.
   * `sv_fastDownloadSpeed`
     * Type: Integer
     * Default: 8
