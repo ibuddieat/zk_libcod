@@ -412,6 +412,15 @@ SavedVariableValue scriptHandleReturnValue;
 // compatibility
 char authorizationStates[MAX_CHALLENGES][MAX_AUTHORIZATION_STATE_STRING_LENGTH];
 
+// Rate limiting leaky buckets
+// For some log messages that could be spammed by a single client:
+leakyBucket_t badPacketBucket;
+// For avoiding excessive gamestate requests:
+leakyBucket_t gamestateBuckets[MAX_CLIENTS];
+bool gamestatePending[MAX_CLIENTS];
+// For avoiding client command spam by commands not in stock flood protection:
+leakyBucket_t clientCmdBuckets[MAX_CLIENTS];
+
 void custom_GScr_LoadConsts(void)
 {
 	/* Allocate custom strings for Scr_Notify() here, scheme:
@@ -1298,6 +1307,11 @@ void custom_Sys_Quit(void)
 	hook_Sys_Quit->hook();
 }
 
+bool SV_ReportBadPacket()
+{
+	return !SVC_RateLimit(&badPacketBucket, 10, 200);
+}
+
 void custom_SV_DirectConnect(netadr_t from)
 {
 	char userinfo[MAX_INFO_STRING];
@@ -1535,6 +1549,13 @@ LAB_0808ec36:
 			I_strncpyz(cps->authorizationStatus, authorizationStatus, MAX_AUTHORIZATION_STATE_STRING_LENGTH); // New
 			I_strncpyz(newcl->PBguid, PBguid, 33);
 			I_strncpyz(newcl->clientPBguid, clientPBguid, 33);
+
+			/* New code start: Clear rate limiting buckets */
+			memset(&gamestateBuckets[clientNum], 0, sizeof(gamestateBuckets[clientNum]));
+			gamestatePending[clientNum] = false;
+			memset(&clientCmdBuckets[clientNum], 0, sizeof(clientCmdBuckets[clientNum]));
+			/* New code end */
+
 			SV_UserinfoChanged(newcl);
 
 			svs.challenges[i].firstPing = 0;
@@ -4232,6 +4253,17 @@ void custom_SV_SendClientGameState(client_t *client)
 	int clientGamestateDataCount = 1;
 	char *configstring;
 	int msglen = MAX_MSGLEN;
+
+	/* New code start: Rate limiting */
+	if ( SVC_RateLimit(&gamestateBuckets[client - svs.clients], 5, 1000) )
+	{
+		if ( SV_ReportBadPacket() )
+			Com_DPrintf("SV_SendRequestedGameState: rate limit from %s exceeded\n", client->name);
+		gamestatePending[client - svs.clients] = true;
+		return;
+	}
+	gamestatePending[client - svs.clients] = false;
+	/* New code end */
 
 	/* New code start: Multi version support */
 	if ( cps->protocolVersion != 118 )
@@ -10861,16 +10893,29 @@ qboolean custom_SV_ClientCommand(client_t *cl, msg_t *msg, int *executed)
 	}
 	/* New code end */
 
-	// New: Added userinfo
-	if ( !I_strncmp("team ", s, 5) || !I_strncmp("score ", s, 6) || !I_strncmp("mr ", s, 3) || !I_strncmp("userinfo ", s, 9) )
+	// New: Removed "team ", added "userinfo "
+	if ( !I_strncmp("score ", s, 6) || !I_strncmp("mr ", s, 3) || !I_strncmp("userinfo ", s, 9) )
 	{
 		floodprotect = false;
 	}
 
+	/* New code start: Apply at least some rate limiting on client commands
+	 (in addition to the 64 command cap in SV_ClientCommand) that are not
+	 covered by regular flood protection. This is to avoid stress by numerous
+	 calls to CodeCallback_PlayerCommand by a single client */
+	if ( !floodprotect && CS_PRIMED < cl->state && SVC_RateLimit(&clientCmdBuckets[cl - svs.clients], 20, 50) )
+	{
+		clientOk = qfalse;
+		if ( SV_ReportBadPacket() )
+			Com_DPrintf("client command ignored for %s: %s\n", cl->name, s);
+	}
+	/* New code end */
+
 	if ( !legacyHacks->cl_running && CS_PRIMED < cl->state && sv_floodProtect->current.boolean && svs.time < cl->nextReliableTime && floodprotect )
 	{
-		clientOk = 0;
-		Com_DPrintf("client text ignored for %s: %s\n", cl->name, Cmd_Argv(0));
+		clientOk = qfalse;
+		if ( SV_ReportBadPacket() ) // New
+			Com_DPrintf("client text ignored for %s: %s\n", cl->name, SV_Cmd_Argv(0));
 	}
 
 	if ( floodprotect )
@@ -11280,6 +11325,97 @@ int custom_MSG_ReadBitsCompress(const byte* input, byte* outputBuf, int readsize
 	return i;
 }
 
+void custom_SV_UserMove(client_t *cl, msg_t *msg, qboolean delta)
+{
+	int i, key;
+	int cmdCount;
+	usercmd_t nullcmd;
+	usercmd_t cmds[MAX_PACKET_USERCMDS];
+	usercmd_t *cmd, *oldcmd;
+	playerState_t *ps;
+
+	if ( delta )
+	{
+		cl->deltaMessage = cl->messageAcknowledge;
+	}
+	else
+	{
+		cl->deltaMessage = -1;
+	}
+
+	if ( cl->reliableSequence - cl->reliableAcknowledge > MAX_RELIABLE_COMMANDS - 1 )
+	{
+		return;
+	}
+
+	cmdCount = MSG_ReadByte(msg);
+
+	if ( cmdCount < 1 )
+	{
+		if ( SV_ReportBadPacket() ) // New
+			Com_Printf("cmdCount < 1\n");
+		return;
+	}
+
+	if ( cmdCount > MAX_PACKET_USERCMDS )
+	{
+		if ( SV_ReportBadPacket() ) // New
+			Com_Printf("cmdCount > MAX_PACKET_USERCMDS\n");
+		return;
+	}
+
+	key = sv.checksumFeed;
+	key ^= cl->messageAcknowledge;
+	key ^= Com_HashKey(cl->reliableCommandInfo[cl->reliableAcknowledge & ( MAX_RELIABLE_COMMANDS - 1 )].cmd, 32);
+	ps = SV_GameClientNum(cl - svs.clients);
+	MSG_SetDefaultUserCmd(ps, &nullcmd);
+	oldcmd = &nullcmd;
+
+	for ( i = 0; i < cmdCount; i++ )
+	{
+		cmd = &cmds[i];
+		MSG_ReadDeltaUsercmdKey(msg, key, oldcmd, cmd);
+		if ( !BG_IsWeaponValid(ps, cmd->weapon) )
+			cmd->weapon = ps->weapon;
+		if ( !BG_IsWeaponValid(ps, cmd->offHandIndex) )
+			cmd->offHandIndex = ps->offHandIndex;
+		oldcmd = cmd;
+	}
+
+	cl->frames[cl->messageAcknowledge & PACKET_MASK].messageAcked = svs.time;
+
+	if ( cl->state == CS_PRIMED )
+	{
+		SV_ClientEnterWorld(cl, cmds);
+	}
+
+	if ( sv_pure->current.boolean != 0 && cl->pureAuthentic == 0 )
+	{
+		SV_DropClient(cl, "EXE_CANNOTVALIDATEPURECLIENT");
+		return;
+	}
+
+	if ( cl->state != CS_ACTIVE )
+	{
+		cl->deltaMessage = -1;
+		return;
+	}
+
+	for ( i =  0; i < cmdCount; i++ )
+	{
+		if ( cmds[i].serverTime > cmds[cmdCount-1].serverTime )
+		{
+			continue;
+		}
+
+		if ( cmds[i].serverTime <= cl->lastUsercmd.serverTime )
+		{
+			continue;
+		}
+		SV_ClientThink(cl, &cmds[i]);
+	}
+}
+
 void custom_SV_ExecuteClientMessage(client_t *cl, msg_t *msg)
 {
 	byte *outputBuf;
@@ -11310,6 +11446,11 @@ void custom_SV_ExecuteClientMessage(client_t *cl, msg_t *msg)
 		|| ( !cl->downloadName[0] && strstr(cl->lastClientCommandString, "nextdl") )
 		|| cl->clientDownloadingWWW )
 	{
+		/* New code start: Send gamestate if pending */
+		if ( gamestatePending[cl - svs.clients] && cl->state != CS_ACTIVE )
+			SV_SendClientGameState(cl);
+		/* New code end */
+
 		do {
 			c = MSG_ReadBits(&decompressMsg, 3);
 			if ( c == clc_EOF || c != clc_clientCommand )
@@ -11332,7 +11473,8 @@ void custom_SV_ExecuteClientMessage(client_t *cl, msg_t *msg)
 				}
 				else if ( c != clc_EOF )
 				{
-					Com_Printf("WARNING: bad command byte %i for client %i\n", c, cl - svs.clients);
+					if ( SV_ReportBadPacket() ) // New
+						Com_Printf("WARNING: bad command byte %i for client %i\n", c, cl - svs.clients);
 				}
 				LargeLocalDestructor(&buf);
 				return;
@@ -11487,7 +11629,8 @@ void custom_SV_PacketEvent(netadr_t from, msg_t *msg)
 					}
 					/* New code end */
 
-					Com_Printf("SV_ReadPackets: fixing up a translated port\n");
+					if ( SV_ReportBadPacket() ) // New
+						Com_Printf("SV_ReadPackets: fixing up a translated port\n");
 					cl->netchan.remoteAddress.port = from.port;
 				}
 
@@ -11500,14 +11643,16 @@ void custom_SV_PacketEvent(netadr_t from, msg_t *msg)
 				cl->messageAcknowledge = MSG_ReadLong(msg);
 				if ( cl->messageAcknowledge < 0 )
 				{
-					Com_Printf("Invalid reliableAcknowledge message from %s - reliableAcknowledge is %i\n", cl->name, cl->reliableAcknowledge);
+					if ( SV_ReportBadPacket() ) // New
+						Com_Printf("Invalid reliableAcknowledge message from %s - reliableAcknowledge is %i\n", cl->name, cl->reliableAcknowledge);
 					return;
 				}
 
 				// New: An acknowledge of a message never sent gave bad deltas
 				if ( cl->messageAcknowledge > cl->netchan.outgoingSequence )
 				{
-					Com_Printf("Invalid reliableAcknowledge message from %s - acknowledged message never sent\n", cl->name);
+					if ( SV_ReportBadPacket() ) // New
+						Com_Printf("Invalid reliableAcknowledge message from %s - acknowledged message never sent\n", cl->name);
 					return;
 				}
 
@@ -11515,7 +11660,8 @@ void custom_SV_PacketEvent(netadr_t from, msg_t *msg)
 				// New: Fix for invalid reliableAcknowledge exploit, see https://github.com/callofduty4x/CoD4x_Server/pull/407
 				if ( ( cl->reliableSequence - cl->reliableAcknowledge ) > ( MAX_RELIABLE_COMMANDS - 1 ) || cl->reliableAcknowledge < 0 || ( cl->reliableSequence - cl->reliableAcknowledge ) < 0 )
 				{
-					Com_Printf("Out of range reliableAcknowledge message from %s - cl->reliableSequence is %i, reliableAcknowledge is %i\n",
+					if ( SV_ReportBadPacket() ) // New
+						Com_Printf("Out of range reliableAcknowledge message from %s - cl->reliableSequence is %i, reliableAcknowledge is %i\n",
 					cl->name, cl->reliableSequence, cl->reliableAcknowledge);
 					cl->reliableAcknowledge = cl->reliableSequence;
 					return;
@@ -12689,6 +12835,107 @@ char * va_in_Scr_PlayFXOnTag(const char *format, unsigned int tagId, const char 
 	return va("tag \'%s\' does not exist on entity with model \'%s\'", SL_ConvertToString(tagId), model);
 }
 
+void custom_SV_MutePlayer_f(client_t *cl)
+{
+	int muteClient = atoi(SV_Cmd_Argv(1));
+
+	if ( muteClient < 0 || muteClient >= MAX_CLIENTS )
+	{
+		if ( SV_ReportBadPacket() ) // New
+			Com_Printf("Invalid mute client %i\n", muteClient);
+		return;
+	}
+
+	cl->muteList[muteClient] = true;
+}
+
+void custom_SV_UnmutePlayer_f(client_t *cl)
+{
+	int muteClient = atoi(SV_Cmd_Argv(1));
+
+	if ( muteClient < 0 || muteClient >= MAX_CLIENTS )
+	{
+		if ( SV_ReportBadPacket() ) // New
+			Com_Printf("Invalid unmute client %i\n", muteClient);
+		return;
+	}
+
+	cl->muteList[muteClient] = false;
+}
+
+void custom_SV_PreGameUserVoice(client_t *cl, msg_t *msg)
+{
+	int talker;
+	int listener;
+	int packet;
+	int packetCount;
+	VoicePacket_t voicePacket;
+
+	if ( !sv_voice->current.boolean )
+	{
+		return;
+	}
+
+	talker = cl - svs.clients;
+	packetCount = MSG_ReadByte(msg);
+	for ( packet = 0; packet < packetCount; packet++ )
+	{
+		voicePacket.dataSize = MSG_ReadShort(msg);
+		if ( voicePacket.dataSize <= 0 || voicePacket.dataSize > MAX_VOICEPACKETDATASIZE )
+		{
+			if ( SV_ReportBadPacket() ) // New
+				Com_Printf("Received invalid voice packet of size %i from %s\n", voicePacket.dataSize, cl->name);
+			return;
+		}
+
+		MSG_ReadData(msg, voicePacket.data, voicePacket.dataSize);
+
+		for ( listener = 0; listener < MAX_CLIENTS; listener++ )
+		{
+			if ( listener == talker )
+				continue;
+
+			if ( svs.clients[listener].state < CS_CONNECTED )
+				continue;
+
+			if ( SV_ClientHasClientMuted(listener, talker) )
+				continue;
+
+			if ( !SV_ClientWantsVoiceData(listener) )
+				continue;
+
+			SV_QueueVoicePacket(talker, listener, &voicePacket);
+		}
+	}
+}
+
+void custom_SV_UserVoice(client_t *cl, msg_t *msg)
+{
+	int packet;
+	int packetCount;
+	VoicePacket_t voicePacket;
+
+	if ( !sv_voice->current.boolean )
+	{
+		return;
+	}
+
+	packetCount = MSG_ReadByte(msg);
+	for ( packet = 0; packet < packetCount; packet++ )
+	{
+		voicePacket.dataSize = MSG_ReadByte(msg);
+		if ( voicePacket.dataSize <= 0 || voicePacket.dataSize > MAX_VOICEPACKETDATASIZE )
+		{
+			if ( SV_ReportBadPacket() ) // New
+				Com_Printf("Received invalid voice packet of size %i from %s\n", voicePacket.dataSize, cl->name);
+			return;
+		}
+
+		MSG_ReadData(msg, voicePacket.data, voicePacket.dataSize);
+		G_BroadcastVoice(cl->gentity, &voicePacket);
+	}
+}
+
 class cCallOfDuty2Pro
 {
 public:
@@ -12971,6 +13218,11 @@ public:
 		cracking_hook_function(0x0808DA2A, (int)custom_SV_AuthorizeIpPacket);
 		cracking_hook_function(0x08090534, (int)custom_SV_VerifyIwds_f);
 		cracking_hook_function(0x08094B56, (int)custom_SV_VoicePacket);
+		cracking_hook_function(0x08090E34, (int)custom_SV_UserMove);
+		cracking_hook_function(0x08090A5A, (int)custom_SV_MutePlayer_f);
+		cracking_hook_function(0x08090AAA, (int)custom_SV_UnmutePlayer_f);
+		cracking_hook_function(0x0809C3C6, (int)custom_SV_PreGameUserVoice);
+		cracking_hook_function(0x0809C2EE, (int)custom_SV_UserVoice);
 
 		#if COMPILE_JUMP == 1
 		cracking_hook_function(0x080DC8CA, (int)Jump_ReduceFriction);

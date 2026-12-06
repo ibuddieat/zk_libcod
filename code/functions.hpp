@@ -477,6 +477,9 @@ static const SV_UpdateLastTimeMasterServerCommunicated_t SV_UpdateLastTimeMaster
 typedef int (*SV_ClientHasClientMuted_t)(int clientnum, int mutedclientnum);
 static const SV_ClientHasClientMuted_t SV_ClientHasClientMuted = (SV_ClientHasClientMuted_t)0x0809C1FA;
 
+typedef byte (*SV_ClientWantsVoiceData_t)(int clientNum);
+static const SV_ClientWantsVoiceData_t SV_ClientWantsVoiceData = (SV_ClientWantsVoiceData_t)0x0809C1DC;
+
 typedef void (*Info_SetValueForKey_t)(char *s, const char *key, const char *value);
 static const Info_SetValueForKey_t Info_SetValueForKey = (Info_SetValueForKey_t)0x080B85CE;
 
@@ -639,6 +642,15 @@ static const MSG_ReadCommandString_t MSG_ReadCommandString = (MSG_ReadCommandStr
 typedef char * (*MSG_ReadStringLine_t)(msg_t *msg);
 static const MSG_ReadStringLine_t MSG_ReadStringLine = (MSG_ReadStringLine_t)0x08068606;
 
+typedef void (*MSG_ReadData_t)(msg_t *msg, void *data, size_t len);
+static const MSG_ReadData_t MSG_ReadData = (MSG_ReadData_t)0x080686AC;
+
+typedef void (*MSG_SetDefaultUserCmd_t)(playerState_t *ps, usercmd_t *cmd);
+static const MSG_SetDefaultUserCmd_t MSG_SetDefaultUserCmd = (MSG_SetDefaultUserCmd_t)0x080689A6;
+
+typedef void (*MSG_ReadDeltaUsercmdKey_t)(msg_t *msg, int key, usercmd_t *from, usercmd_t *to);
+static const MSG_ReadDeltaUsercmdKey_t MSG_ReadDeltaUsercmdKey = (MSG_ReadDeltaUsercmdKey_t)0x08068F9E;
+
 typedef void (*SV_ClientEnterWorld_t)(client_t *cl, usercmd_t *cmd);
 static const SV_ClientEnterWorld_t SV_ClientEnterWorld = (SV_ClientEnterWorld_t)0x0808F628;
 
@@ -713,6 +725,9 @@ static const BG_FindWeaponIndexForName_t BG_FindWeaponIndexForName = (BG_FindWea
 
 typedef int (*BG_GetNumWeapons_t)(void);
 static const BG_GetNumWeapons_t BG_GetNumWeapons = (BG_GetNumWeapons_t)0x080EBA56;
+
+typedef bool (*BG_IsWeaponValid_t)(playerState_t *ps, unsigned int weapon);
+static const BG_IsWeaponValid_t BG_IsWeaponValid = (BG_IsWeaponValid_t)0x080EBF24;
 
 typedef void (*Weapon_Melee_t)(gentity_t *inflictor, weaponParms *wp, float range, float width, float height);
 static const Weapon_Melee_t Weapon_Melee = (Weapon_Melee_t)0x0811F844;
@@ -1166,6 +1181,9 @@ static const Com_Restart_t Com_Restart = (Com_Restart_t)0x080628FA;
 
 typedef int (*Com_Filter_t)(const char *filter, const char *name, qboolean casesensitive);
 static const Com_Filter_t Com_Filter = (Com_Filter_t)0x080AC670;
+
+typedef int (*Com_HashKey_t)(const char *string, int maxlen);
+static const Com_HashKey_t Com_HashKey = (Com_HashKey_t)0x080ACAA4;
 
 typedef void (*SV_DObjDumpInfo_t)(gentity_t *ent);
 static const SV_DObjDumpInfo_t SV_DObjDumpInfo = (SV_DObjDumpInfo_t)0x08091E98;
@@ -1631,6 +1649,9 @@ static const player_die_t player_die = (player_die_t)0x0810175A;
 
 typedef void (*G_PlayerController_t)(gentity_t *trigger, gentity_t *player);
 static const G_PlayerController_t G_PlayerController = (G_PlayerController_t)0x080F729A;
+
+typedef void (*G_BroadcastVoice_t)(gentity_t *talker, VoicePacket_t *voicePacket);
+static const G_BroadcastVoice_t G_BroadcastVoice = (G_BroadcastVoice_t)0x080F9976;
 
 typedef void (*BodyEnd_t)(gentity_t *player);
 static const BodyEnd_t BodyEnd = (BodyEnd_t)0x080FCC48;

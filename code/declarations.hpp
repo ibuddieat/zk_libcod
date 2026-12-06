@@ -86,6 +86,7 @@
 #define MAX_MSGLEN                  0x20000 // For clients with protocol 118
 #define MAX_NAME_LENGTH             32
 #define MAX_OSPATH                  256
+#define MAX_PACKET_USERCMDS         32
 #define MAX_PACKETLEN               1400
 #define MAX_QPATH                   64
 #define MAX_RELIABLE_COMMANDS       128
