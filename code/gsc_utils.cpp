@@ -1729,9 +1729,9 @@ void * Encode_Async(void *newtask)
 	*/
 	short in[MAX_VOICEFRAMESIZE];
 	float input[MAX_VOICEFRAMESIZE];
-	char data[MAX_VOICEPACKETDATALEN];
+	char data[MAX_VOICEPACKETDATASIZE];
 	size_t readLen;
-	int dataLen;
+	int dataSize;
 	void *g_encoder;
 	SpeexBits encodeBits;
 	unsigned int i, packetIndex;
@@ -1773,10 +1773,10 @@ void * Encode_Async(void *newtask)
 			// Encode and copy data into voice packet
 			speex_bits_reset(&encodeBits);
 			speex_encode(g_encoder, input, &encodeBits);
-			dataLen = speex_bits_write(&encodeBits, data, MAX_VOICEPACKETDATALEN);
+			dataSize = speex_bits_write(&encodeBits, data, MAX_VOICEPACKETDATASIZE);
 			voicePacket = &voiceDataStore[task->soundIndex - 1][packetIndex];
-			memcpy(voicePacket->data, data, dataLen);
-			voicePacket->dataLen = dataLen;
+			memcpy(voicePacket->data, data, dataSize);
+			voicePacket->dataSize = dataSize;
 
 			// Done reading?
 			if ( feof(file) )
@@ -2101,7 +2101,7 @@ void gsc_utils_savespeexfile()
 
 	VoicePacket_t *packet;
 	packet = &voiceDataStore[soundIndex - 1][0];
-	if ( !packet->dataLen )
+	if ( !packet->dataSize )
 	{
 		stackError("gsc_utils_savespeexfile() no sound data in the specified slot");
 		stackPushBool(qfalse);
@@ -2132,7 +2132,7 @@ void gsc_utils_savespeexfile()
 	for ( int packetIndex = 0; packetIndex < MAX_STOREDVOICEPACKETS; packetIndex++ )
 	{
 		packet = &voiceDataStore[soundIndex - 1][packetIndex];
-		if ( !packet->dataLen )
+		if ( !packet->dataSize )
 			break;
 
 		fwrite(packet, sizeof(VoicePacket_t), 1, file);

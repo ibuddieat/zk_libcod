@@ -91,11 +91,12 @@
 #define MAX_RELIABLE_COMMANDS       128
 #define MAX_SHADERS                 128
 #define MAX_SNAPSHOT_ENTITIES       1024
-#define MAX_STRINGLENGTH            1024
+#define MAX_STRING_CHARS            1024
+#define MAX_STRINGLENGTH            MAX_STRING_CHARS
 #define MAX_TOTAL_ENT_LEAFS         128
 #define MAX_VASTRINGS               2
 #define MAX_VOICEFRAMESIZE          160
-#define MAX_VOICEPACKETDATALEN      256
+#define MAX_VOICEPACKETDATASIZE     256
 #define MAX_VOICEPACKETS            40
 #define MAX_VOICEPACKETSPERFRAME    2.56
 #define MAX_ZPATH                   256
@@ -1456,10 +1457,10 @@ typedef struct
 
 typedef struct
 {
-	char command[1024];
-	int cmdTime;
-	int cmdType;
-} reliableCommands_t;
+	char cmd[MAX_STRING_CHARS];
+	int time;
+	int type;
+} svscmd_info_t;
 
 typedef enum
 {
@@ -2104,8 +2105,8 @@ typedef struct
 typedef struct
 {
 	char talkerNum;
-	char data[MAX_VOICEPACKETDATALEN];
-	int dataLen;
+	char data[MAX_VOICEPACKETDATASIZE];
+	int dataSize;
 } VoicePacket_t;
 #pragma pack(pop)
 
@@ -2115,7 +2116,7 @@ typedef struct client_s
 	qboolean sendAsActive;
 	const char *dropReason;
 	char userinfo[1024];
-	reliableCommands_t reliableCommandInfo[MAX_RELIABLE_COMMANDS];
+	svscmd_info_t reliableCommandInfo[MAX_RELIABLE_COMMANDS];
 	int reliableSequence;
 	int reliableAcknowledge;
 	int reliableSent;

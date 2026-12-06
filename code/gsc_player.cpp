@@ -3987,7 +3987,7 @@ void gsc_player_getremainingsoundfileduration(scr_entref_t ref)
 	{
 		int remainingPackets;
 		int endIndex = customPlayerState[id].sentVoiceDataIndex;
-		while ( endIndex < MAX_STOREDVOICEPACKETS && voiceDataStore[customPlayerState[id].currentSoundIndex - 1][endIndex].dataLen > 0 )
+		while ( endIndex < MAX_STOREDVOICEPACKETS && voiceDataStore[customPlayerState[id].currentSoundIndex - 1][endIndex].dataSize > 0 )
 		{
 			endIndex++;
 		}

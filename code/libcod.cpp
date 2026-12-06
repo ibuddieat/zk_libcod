@@ -3847,18 +3847,18 @@ void SV_UpdateServerCommandsToClientAsFits(client_t *client, msg_t *msg, unsigne
 
 	i = client->reliableAcknowledge;
 	while ( ( cmdindex = i + 1, (int)cmdindex <= client->reliableSequence &&
-	( cmdlen = strlen(client->reliableCommandInfo[cmdindex & ( MAX_RELIABLE_COMMANDS - 1 )].command),
+	( cmdlen = strlen(client->reliableCommandInfo[cmdindex & ( MAX_RELIABLE_COMMANDS - 1 )].cmd),
 	( snapshotSize + cmdlen + 6 + msg->cursize ) < iMsgSize ) ) )
 	{
 		MSG_WriteByte(msg, svc_serverCommand);
 		MSG_WriteLong(msg, cmdindex);
-		MSG_WriteString(msg, client->reliableCommandInfo[cmdindex & ( MAX_RELIABLE_COMMANDS - 1 )].command);
+		MSG_WriteString(msg, client->reliableCommandInfo[cmdindex & ( MAX_RELIABLE_COMMANDS - 1 )].cmd);
 
 		if ( sv_debugReliableCmds->current.boolean )
 		{
 			Com_Printf("%i: %s\n",
 					   ( i - client->reliableAcknowledge ) - 1,
-					   client->reliableCommandInfo[cmdindex & ( MAX_RELIABLE_COMMANDS - 1 )].command);
+					   client->reliableCommandInfo[cmdindex & ( MAX_RELIABLE_COMMANDS - 1 )].cmd);
 		}
 
 		i = cmdindex;
@@ -7037,7 +7037,7 @@ void custom_G_RunFrame(int levelTime)
 	int durationSinceLastTalk;
 	VoicePacket_t fakeVoicePacket;
 	fakeVoicePacket.data[0] = 0xFF; // Magic :)
-	fakeVoicePacket.dataLen = 1;
+	fakeVoicePacket.dataSize = 1;
 
 	for ( i = 0; i < sv_maxclients->current.integer; i++, client++ )
 	{
@@ -7134,7 +7134,7 @@ void custom_G_RunFrame(int levelTime)
 				for ( ; customPlayerState[i].pendingVoiceDataFrames > 1.0 && customPlayerState[i].sentVoiceDataIndex < MAX_STOREDVOICEPACKETS; customPlayerState[i].sentVoiceDataIndex++, customPlayerState[i].pendingVoiceDataFrames -= 1.0 )
 				{
 					voicePacket = &voiceDataStore[customPlayerState[i].currentSoundIndex - 1][customPlayerState[i].sentVoiceDataIndex];
-					if ( svs.clients[customPlayerState[i].currentSoundTalker].state < CS_CONNECTED || !voicePacket->dataLen )
+					if ( svs.clients[customPlayerState[i].currentSoundTalker].state < CS_CONNECTED || !voicePacket->dataSize )
 					{
 						customPlayerState[i].pendingVoiceDataFrames = 0.0;
 						customPlayerState[i].currentSoundTalker = 0;
