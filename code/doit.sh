@@ -193,7 +193,7 @@ if grep -q "COMPILE_WEAPONS 1" config.hpp; then
 fi
 
 if grep -q "COMPILE_HTTP 1" config.hpp; then
-	# libwebsockets (v5.0-stable) and mbedTLS (4.1 LTS) are submodules, built static -m32
+	# libwebsockets (v5.1-stable) and mbedTLS (4.1 LTS) are submodules, built static -m32
 	# and cached in their _build folders.
 	# mbedTLS from git needs python3 + python3-jinja2 + python3-jsonschema to generate sources.
 	mbed_src=lib/mbedtls
@@ -238,6 +238,7 @@ if grep -q "COMPILE_HTTP 1" config.hpp; then
 		cmake -S "$lws_src" -B "$lws_build" \
 			-DCMAKE_BUILD_TYPE=Release \
 			-DCMAKE_C_FLAGS="-m32 -fPIC" \
+			-DDISABLE_WERROR=ON \
 			-DLWS_WITH_STATIC=ON \
 			-DLWS_WITH_SHARED=OFF \
 			-DLWS_WITHOUT_SERVER=ON \

@@ -783,13 +783,8 @@ class HttpWsClient
 
 		case LWS_CALLBACK_ESTABLISHED_CLIENT_HTTP:
 			collect_headers(wsi, r->resp);
-			// lws takes the first status line as the final one, so a 1xx would pass as the reply
-			if ( r->resp.status >= 100 && r->resp.status < 200 )
-			{
-				r->err = "Unsupported interim response " + std::to_string(r->resp.status);
-				return -1;
-			}
-			if ( r->resp.status < 100 || r->resp.status > 999 )
+			// lws skips interim 1xx replies, all but 101
+			if ( r->resp.status < 200 || r->resp.status > 999 )
 			{
 				r->err = "Invalid status line";
 				return -1;
@@ -924,13 +919,13 @@ class HttpWsClient
 	{
 		if ( msg.compare(0, 9, "Timed out") == 0 )
 			return "Timeout";
-		// lws v5 gives no DNS error of its own (connect3.c:492)
-		if ( msg == "closed before established" )
+		// DNS failures (connect3.c:686-728) or a close while connecting
+		if ( msg == "closed before established" || msg == "DNS NXDOMAIN" || msg.compare(0, 17, "dns lookup failed") == 0 )
 			return "Failed to connect (host not found or unreachable)";
 		if ( msg.compare(0, 4, "  ! ") != 0 )
 			return msg;
 
-		// mbedTLS cert verify text: one "  ! reason\n" line per problem (mbedtls-client.c:194)
+		// mbedTLS cert verify text: one "  ! reason\n" line per problem (mbedtls-client.c:295)
 		std::string out;
 		size_t pos = 0;
 		while ( pos < msg.size() )
@@ -973,14 +968,8 @@ class HttpWsClient
 			return self.append_headers(c, wsi, in, len);
 
 		default:
-		{
-			int n = c->ws ? self.ws_event((Ws *)c, wsi, reason, in, len)
-			              : self.http_event((Req *)c, wsi, reason, in, len);
-			// lws v5 never closes on -1 from a writeable callback (ops-ws.c:1082); 1 does
-			if ( n < 0 && ( reason == LWS_CALLBACK_CLIENT_WRITEABLE || reason == LWS_CALLBACK_CLIENT_HTTP_WRITEABLE ) )
-				n = 1;
-			return n;
-		}
+			return c->ws ? self.ws_event((Ws *)c, wsi, reason, in, len)
+			             : self.http_event((Req *)c, wsi, reason, in, len);
 		}
 	}
 
