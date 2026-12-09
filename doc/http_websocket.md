@@ -37,8 +37,8 @@ Both libraries are git submodules, built statically:
 
 | Submodule | Path | Version |
 |---|---|---|
-| libwebsockets | `code/lib/libwebsockets` | `v5.0-stable` |
-| mbedTLS | `code/lib/mbedtls` | `v4.1.1` |
+| libwebsockets | `code/lib/libwebsockets` | `v5.1-stable` |
+| mbedTLS | `code/lib/mbedtls` | `v4.1.2` |
 
 `./doit.sh http` checks out the submodules itself and builds them once (a few
 minutes); later builds reuse them. The `.so` needs no TLS or websocket library
@@ -89,7 +89,7 @@ Makes one HTTP(S) request and closes the connection when the reply arrives. Eith
 - Redirects are not followed: a 3xx comes to `onDone` with `headers["location"]`.
 - `headers` holds the common response headers (content-type, content-length, location, set-cookie, cache-control, ...). A repeated header is joined with `", "`.
 - A body over 65000 bytes fails with `"Response body too large"`.
-- A reply whose status line has no valid code fails with `"Invalid status line"`. An interim 1xx reply (such as `100 Continue`) fails with `"Unsupported interim response <code>"`.
+- A reply whose status line has no valid code fails with `"Invalid status line"`. An interim 1xx reply (such as `100 Continue`) is skipped and the final reply is delivered.
 - Other `onError` strings include `"Timeout"`, `"Invalid URL"`, `"Invalid method"`, `"Invalid headers"` (a CR or LF inside a header line, or a bad header name), `"Header not allowed: <name>"`, `"Request headers too large"`, `"Failed to connect (host not found or unreachable)"`, `"TLS: <reason>"` for a rejected certificate, plus other connect errors from libwebsockets.
 - A request keeps running across a map change or `map_restart`, so a POST at the end of a map still goes out. Its callback is dropped, because the script that asked for it is gone.
 
