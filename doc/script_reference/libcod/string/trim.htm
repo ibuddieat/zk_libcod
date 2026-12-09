@@ -15,7 +15,7 @@ UL  { margin-bottom:0; }
 </style>
 
 <HR>
-<H1>isStringFloat( &lt;string&gt; )</H1>
+<H1>trim( &lt;string&gt; )</H1>
 <HR>
 <BODY BGCOLOR='B0C4DE'>
 <I>
@@ -27,7 +27,7 @@ Module: System<BR>
 <TABLE BORDER='1' CELLSPACING='1' CELLPADDING='4' WIDTH='100%'>
 <TR><TD BGCOLOR="C0D4EE">
 <H3>
-<p>Returns true if the string is a number, with or without a dot. Whole numbers like "42" count too.</p>
+<p>Removes spaces, tabs and newlines from the start and end of the string. The result is cut at 1023 characters.</p>
 
 </H3>
 </TR></TD></TABLE>
@@ -37,8 +37,7 @@ Module: System<BR>
 <TR><TD BGCOLOR="222222">
 <H3>
 <PRE>
-isStringFloat("3.14"); // true
-isStringFloat("42");   // true (42 is 42.0)
+clean = trim("  hello  "); // "hello"
 </PRE>
 </H3>
 </TR></TD></TABLE>
@@ -47,7 +46,7 @@ isStringFloat("42");   // true (42 is 42.0)
 <TABLE BORDER="1" CELLSPACING="1" CELLPADDING="4" WIDTH="100%">
 <TR><TD BGCOLOR="C0D4EE">
 <UL>
-<LI>1 : &lt;string&gt; (string) The string to test</LI>
+<LI>1 : &lt;string&gt; The string to trim</LI>
 </UL></TR></TD></TABLE>
 <BR>
 </BODY>

@@ -15,7 +15,7 @@ UL  { margin-bottom:0; }
 </style>
 
 <HR>
-<H1>sha256( &lt;string&gt;, [&lt;iterations&gt;] )</H1>
+<H1>isStringFloat( &lt;string&gt; )</H1>
 <HR>
 <BODY BGCOLOR='B0C4DE'>
 <I>
@@ -27,7 +27,7 @@ Module: System<BR>
 <TABLE BORDER='1' CELLSPACING='1' CELLPADDING='4' WIDTH='100%'>
 <TR><TD BGCOLOR="C0D4EE">
 <H3>
-<p>Returns the SHA-256 hash of the string as 64 lowercase hex characters. With a second argument, the result is hashed again that many times in total.</p>
+<p>Returns true if the string is a number, with or without a dot. Whole numbers like "42" count too.</p>
 
 </H3>
 </TR></TD></TABLE>
@@ -37,8 +37,8 @@ Module: System<BR>
 <TR><TD BGCOLOR="222222">
 <H3>
 <PRE>
-sha256("abc");            // "ba7816bf...15ad"
-sha256("password", 1000); // stretched 1000 times
+isStringFloat("3.14"); // true
+isStringFloat("42");   // true (42 is 42.0)
 </PRE>
 </H3>
 </TR></TD></TABLE>
@@ -47,14 +47,7 @@ sha256("password", 1000); // stretched 1000 times
 <TABLE BORDER="1" CELLSPACING="1" CELLPADDING="4" WIDTH="100%">
 <TR><TD BGCOLOR="C0D4EE">
 <UL>
-<LI>1 : &lt;string&gt; (string) The string to hash</LI>
-</UL></TR></TD></TABLE>
-<BR><BR>
-<H2>Optional Args:</H2>
-<TABLE BORDER="1" CELLSPACING="1" CELLPADDING="4" WIDTH="100%">
-<TR><TD BGCOLOR="C0D4EE">
-<UL>
-<LI>2 : &lt;iterations&gt; (int, default 1) Number of times to hash (1 to 1000)</LI>
+<LI>1 : &lt;string&gt; The string to test</LI>
 </UL></TR></TD></TABLE>
 <BR>
 </BODY>

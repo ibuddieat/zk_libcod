@@ -15,7 +15,7 @@ UL  { margin-bottom:0; }
 </style>
 
 <HR>
-<H1>trim( &lt;string&gt; )</H1>
+<H1>ord( &lt;string&gt; )</H1>
 <HR>
 <BODY BGCOLOR='B0C4DE'>
 <I>
@@ -27,7 +27,7 @@ Module: System<BR>
 <TABLE BORDER='1' CELLSPACING='1' CELLPADDING='4' WIDTH='100%'>
 <TR><TD BGCOLOR="C0D4EE">
 <H3>
-<p>Removes spaces, tabs and newlines from the start and end of the string. The result is cut at 1023 characters.</p>
+<p>Returns the integer code point value for a given string character (e.g., 65 for an "A" character as input).</p>
 
 </H3>
 </TR></TD></TABLE>
@@ -37,7 +37,7 @@ Module: System<BR>
 <TR><TD BGCOLOR="222222">
 <H3>
 <PRE>
-clean = trim("  hello  "); // "hello"
+i = ord("A");
 </PRE>
 </H3>
 </TR></TD></TABLE>
@@ -46,7 +46,7 @@ clean = trim("  hello  "); // "hello"
 <TABLE BORDER="1" CELLSPACING="1" CELLPADDING="4" WIDTH="100%">
 <TR><TD BGCOLOR="C0D4EE">
 <UL>
-<LI>1 : &lt;string&gt; (string) The string to trim</LI>
+<LI>1 : &lt;string&gt; The string character to convert to an 8-bit number</LI>
 </UL></TR></TD></TABLE>
 <BR>
 </BODY>

@@ -15,7 +15,7 @@ UL  { margin-bottom:0; }
 </style>
 
 <HR>
-<H1>strReplace( &lt;source&gt;, &lt;search&gt;, &lt;replacement&gt; )</H1>
+<H1>strCompareConstant( &lt;a&gt;, &lt;b&gt; )</H1>
 <HR>
 <BODY BGCOLOR='B0C4DE'>
 <I>
@@ -27,7 +27,7 @@ Module: System<BR>
 <TABLE BORDER='1' CELLSPACING='1' CELLPADDING='4' WIDTH='100%'>
 <TR><TD BGCOLOR="C0D4EE">
 <H3>
-<p>Replaces every match of the search text with the new text. Matching is case-sensitive. An empty search text changes nothing. The result is cut at 1023 characters.</p>
+<p>Returns true if the two strings are equal. It always takes the same time, so use it to compare passwords or tokens.</p>
 
 </H3>
 </TR></TD></TABLE>
@@ -37,8 +37,7 @@ Module: System<BR>
 <TR><TD BGCOLOR="222222">
 <H3>
 <PRE>
-strReplace("Hi {name}", "{name}", "Nerd"); // "Hi Nerdy"
-strReplace("a.b.c", ".", "-");             // "a-b-c"
+if(strCompareConstant(submittedHash, storedHash)) { /* authenticated */ }
 </PRE>
 </H3>
 </TR></TD></TABLE>
@@ -47,9 +46,8 @@ strReplace("a.b.c", ".", "-");             // "a-b-c"
 <TABLE BORDER="1" CELLSPACING="1" CELLPADDING="4" WIDTH="100%">
 <TR><TD BGCOLOR="C0D4EE">
 <UL>
-<LI>1 : &lt;source&gt; (string) The string to search in</LI>
-<LI>2 : &lt;search&gt; (string) The substring to find</LI>
-<LI>3 : &lt;replacement&gt; (string) What to replace each match with (may be empty to delete)</LI>
+<LI>1 : &lt;a&gt; First string</LI>
+<LI>2 : &lt;b&gt; Second string</LI>
 </UL></TR></TD></TABLE>
 <BR>
 </BODY>

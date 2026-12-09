@@ -15,7 +15,7 @@ UL  { margin-bottom:0; }
 </style>
 
 <HR>
-<H1>fromHex( &lt;string&gt; )</H1>
+<H1>endsWith( &lt;string&gt;, &lt;suffix&gt; )</H1>
 <HR>
 <BODY BGCOLOR='B0C4DE'>
 <I>
@@ -27,7 +27,7 @@ Module: System<BR>
 <TABLE BORDER='1' CELLSPACING='1' CELLPADDING='4' WIDTH='100%'>
 <TR><TD BGCOLOR="C0D4EE">
 <H3>
-<p>Returns the signed integer value of a hexadecimal-formatted string (e.g., "0x1AB2" or "1AB2").</p>
+<p>Returns true if the string ends with the given text.</p>
 
 </H3>
 </TR></TD></TABLE>
@@ -37,7 +37,7 @@ Module: System<BR>
 <TR><TD BGCOLOR="222222">
 <H3>
 <PRE>
-num = fromHex("0xDEADBEEF");
+if(endsWith(file, ".gsc")) { /* script file */ }
 </PRE>
 </H3>
 </TR></TD></TABLE>
@@ -46,7 +46,8 @@ num = fromHex("0xDEADBEEF");
 <TABLE BORDER="1" CELLSPACING="1" CELLPADDING="4" WIDTH="100%">
 <TR><TD BGCOLOR="C0D4EE">
 <UL>
-<LI>1 : &lt;string&gt; String to convert to a number</LI>
+<LI>1 : &lt;string&gt; The string to test</LI>
+<LI>2 : &lt;suffix&gt; The suffix to look for</LI>
 </UL></TR></TD></TABLE>
 <BR>
 </BODY>

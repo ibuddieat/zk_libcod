@@ -15,7 +15,7 @@ UL  { margin-bottom:0; }
 </style>
 
 <HR>
-<H1>strCompareConstant( &lt;a&gt;, &lt;b&gt; )</H1>
+<H1>stripColors( &lt;string&gt; )</H1>
 <HR>
 <BODY BGCOLOR='B0C4DE'>
 <I>
@@ -27,7 +27,7 @@ Module: System<BR>
 <TABLE BORDER='1' CELLSPACING='1' CELLPADDING='4' WIDTH='100%'>
 <TR><TD BGCOLOR="C0D4EE">
 <H3>
-<p>Returns true if the two strings are equal. It always takes the same time, so use it to compare passwords or tokens.</p>
+<p>Removes all color codes from the string, the same way the game cleans player names. The result is cut at 1023 characters.</p>
 
 </H3>
 </TR></TD></TABLE>
@@ -37,7 +37,7 @@ Module: System<BR>
 <TR><TD BGCOLOR="222222">
 <H3>
 <PRE>
-if (strCompareConstant(submittedHash, storedHash)) { /* authenticated */ }
+clean = stripColors(name); // "^1Ne^7rdy" -> "Nerdy"
 </PRE>
 </H3>
 </TR></TD></TABLE>
@@ -46,8 +46,7 @@ if (strCompareConstant(submittedHash, storedHash)) { /* authenticated */ }
 <TABLE BORDER="1" CELLSPACING="1" CELLPADDING="4" WIDTH="100%">
 <TR><TD BGCOLOR="C0D4EE">
 <UL>
-<LI>1 : &lt;a&gt; (string) First string</LI>
-<LI>2 : &lt;b&gt; (string) Second string</LI>
+<LI>1 : &lt;string&gt; The string to process</LI>
 </UL></TR></TD></TABLE>
 <BR>
 </BODY>

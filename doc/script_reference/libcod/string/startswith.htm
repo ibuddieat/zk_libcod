@@ -15,7 +15,7 @@ UL  { margin-bottom:0; }
 </style>
 
 <HR>
-<H1>collapseColors( &lt;string&gt; )</H1>
+<H1>startsWith( &lt;string&gt;, &lt;prefix&gt; )</H1>
 <HR>
 <BODY BGCOLOR='B0C4DE'>
 <I>
@@ -27,7 +27,7 @@ Module: System<BR>
 <TABLE BORDER='1' CELLSPACING='1' CELLPADDING='4' WIDTH='100%'>
 <TR><TD BGCOLOR="C0D4EE">
 <H3>
-<p>Removes repeated color codes, keeping only the last one before the text. "^1^2^3name" becomes "^3name". The result is cut at 1023 characters.</p>
+<p>Returns true if the string starts with the given text.</p>
 
 </H3>
 </TR></TD></TABLE>
@@ -37,7 +37,7 @@ Module: System<BR>
 <TR><TD BGCOLOR="222222">
 <H3>
 <PRE>
-collapseColors("^1^2^3name"); // "^3name"
+if(startsWith(msg, "!")) { /* command */ }
 </PRE>
 </H3>
 </TR></TD></TABLE>
@@ -46,7 +46,8 @@ collapseColors("^1^2^3name"); // "^3name"
 <TABLE BORDER="1" CELLSPACING="1" CELLPADDING="4" WIDTH="100%">
 <TR><TD BGCOLOR="C0D4EE">
 <UL>
-<LI>1 : &lt;string&gt; (string) The string to process</LI>
+<LI>1 : &lt;string&gt; The string to test</LI>
+<LI>2 : &lt;prefix&gt; The prefix to look for</LI>
 </UL></TR></TD></TABLE>
 <BR>
 </BODY>

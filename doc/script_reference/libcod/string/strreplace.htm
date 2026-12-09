@@ -15,7 +15,7 @@ UL  { margin-bottom:0; }
 </style>
 
 <HR>
-<H1>stripColors( &lt;string&gt; )</H1>
+<H1>strReplace( &lt;source&gt;, &lt;search&gt;, &lt;replacement&gt; )</H1>
 <HR>
 <BODY BGCOLOR='B0C4DE'>
 <I>
@@ -27,7 +27,7 @@ Module: System<BR>
 <TABLE BORDER='1' CELLSPACING='1' CELLPADDING='4' WIDTH='100%'>
 <TR><TD BGCOLOR="C0D4EE">
 <H3>
-<p>Removes all color codes from the string, the same way the game cleans player names. The result is cut at 1023 characters.</p>
+<p>Replaces every match of the search text with the new text. Matching is case-sensitive. An empty search text changes nothing. The result is cut at 1023 characters.</p>
 
 </H3>
 </TR></TD></TABLE>
@@ -37,7 +37,8 @@ Module: System<BR>
 <TR><TD BGCOLOR="222222">
 <H3>
 <PRE>
-clean = stripColors(name); // "^1Ne^7rdy" -> "Nerdy"
+strReplace("Hi {name}", "{name}", "Nerd"); // "Hi Nerdy"
+strReplace("a.b.c", ".", "-");             // "a-b-c"
 </PRE>
 </H3>
 </TR></TD></TABLE>
@@ -46,7 +47,9 @@ clean = stripColors(name); // "^1Ne^7rdy" -> "Nerdy"
 <TABLE BORDER="1" CELLSPACING="1" CELLPADDING="4" WIDTH="100%">
 <TR><TD BGCOLOR="C0D4EE">
 <UL>
-<LI>1 : &lt;string&gt; (string) The string to process</LI>
+<LI>1 : &lt;source&gt; The string to search in</LI>
+<LI>2 : &lt;search&gt; The substring to find</LI>
+<LI>3 : &lt;replacement&gt; String to replace each match with (may be empty to delete)</LI>
 </UL></TR></TD></TABLE>
 <BR>
 </BODY>
