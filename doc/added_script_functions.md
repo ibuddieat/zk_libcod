@@ -162,6 +162,17 @@
   * `atan2(<y>, <x>)`
   * `ceil(<number>)`
   * `chr(<number>)`
+  * `trim(<string>)`
+  * `startsWith(<string>, <prefix>)`
+  * `endsWith(<string>, <suffix>)`
+  * `stripColors(<string>)`
+  * `collapseColors(<string>)`
+  * `sha256(<string>, [<iterations>])`
+  * `strReplace(<source>, <search>, <replacement>)`
+  * `strCompareConstant(<a>, <b>)`
+  * `isStringInt(<string>)`
+  * `isStringFloat(<string>)`
+  * `isStringAlpha(<string>)`
   * `getCallStack()`
   * `getConfigString(<index>)`
   * `getMovers()`

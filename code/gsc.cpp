@@ -252,6 +252,17 @@ scr_function_t scriptFunctions[] =
 	{"getAscii", gsc_utils_getascii, 0},
 	{"getCallStack", gsc_utils_getcallstack, 0},
 	{"toUpper", gsc_utils_toupper, 0},
+	{"trim", gsc_utils_trim, 0},
+	{"startsWith", gsc_utils_startswith, 0},
+	{"endsWith", gsc_utils_endswith, 0},
+	{"isStringInt", gsc_utils_isstringint, 0},
+	{"isStringFloat", gsc_utils_isstringfloat, 0},
+	{"isStringAlpha", gsc_utils_isstringalpha, 0},
+	{"stripColors", gsc_utils_stripcolors, 0},
+	{"collapseColors", gsc_utils_collapsecolors, 0},
+	{"sha256", gsc_utils_sha256, 0},
+	{"strReplace", gsc_utils_strreplace, 0},
+	{"strCompareConstant", gsc_utils_strcompareconstant, 0},
 
 	#if ENABLE_UNSAFE == 1
 	{"file_link", gsc_utils_file_link, 0},

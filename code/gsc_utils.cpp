@@ -835,6 +835,364 @@ void gsc_utils_toupper()
 	stackPushString(I_strupr(str));
 }
 
+void gsc_utils_trim()
+{
+	char *str;
+	char buf[MAX_STRINGLENGTH];
+	int start, end, len, outLen;
+
+	if ( !stackGetParams("s", &str) )
+	{
+		stackError("gsc_utils_trim() argument is undefined or has a wrong type");
+		stackPushUndefined();
+		return;
+	}
+
+	len = strlen(str);
+
+	start = 0;
+	while ( start < len && ( str[start] == ' ' || str[start] == '\t' || str[start] == '\n' || str[start] == '\r' ) )
+		start++;
+
+	end = len - 1;
+	while ( end >= start && ( str[end] == ' ' || str[end] == '\t' || str[end] == '\n' || str[end] == '\r' ) )
+		end--;
+
+	outLen = end - start + 1;
+	if ( outLen < 0 )
+		outLen = 0;
+	if ( outLen > MAX_STRINGLENGTH - 1 )
+		outLen = MAX_STRINGLENGTH - 1;
+
+	memcpy(buf, str + start, outLen);
+	buf[outLen] = '\0';
+
+	stackPushString(buf);
+}
+
+void gsc_utils_startswith()
+{
+	char *str;
+	char *prefix;
+	int prefixLen;
+
+	if ( !stackGetParams("ss", &str, &prefix) )
+	{
+		stackError("gsc_utils_startswith() one or more arguments is undefined or has a wrong type");
+		stackPushUndefined();
+		return;
+	}
+
+	prefixLen = strlen(prefix);
+	if ( prefixLen > (int)strlen(str) )
+	{
+		stackPushBool(qfalse);
+		return;
+	}
+
+	stackPushBool( strncmp(str, prefix, prefixLen) == 0 );
+}
+
+void gsc_utils_endswith()
+{
+	char *str;
+	char *suffix;
+	int strLen, suffixLen;
+
+	if ( !stackGetParams("ss", &str, &suffix) )
+	{
+		stackError("gsc_utils_endswith() one or more arguments is undefined or has a wrong type");
+		stackPushUndefined();
+		return;
+	}
+
+	strLen = strlen(str);
+	suffixLen = strlen(suffix);
+	if ( suffixLen > strLen )
+	{
+		stackPushBool(qfalse);
+		return;
+	}
+
+	stackPushBool( strcmp(str + strLen - suffixLen, suffix) == 0 );
+}
+
+void gsc_utils_isstringint()
+{
+	char *str;
+	int i, len;
+
+	if ( !stackGetParams("s", &str) )
+	{
+		stackError("gsc_utils_isstringint() argument is undefined or has a wrong type");
+		stackPushUndefined();
+		return;
+	}
+
+	len = strlen(str);
+	if ( len == 0 )
+	{
+		stackPushBool(qfalse);
+		return;
+	}
+
+	i = 0;
+	if ( str[0] == '-' || str[0] == '+' )
+		i = 1;
+	if ( i == len ) // a lone sign is not a number
+	{
+		stackPushBool(qfalse);
+		return;
+	}
+
+	for ( ; i < len; i++ )
+	{
+		if ( str[i] < '0' || str[i] > '9' )
+		{
+			stackPushBool(qfalse);
+			return;
+		}
+	}
+
+	stackPushBool(qtrue);
+}
+
+void gsc_utils_isstringfloat()
+{
+	char *str;
+	int i, len, digits, dots;
+
+	if ( !stackGetParams("s", &str) )
+	{
+		stackError("gsc_utils_isstringfloat() argument is undefined or has a wrong type");
+		stackPushUndefined();
+		return;
+	}
+
+	len = strlen(str);
+	if ( len == 0 )
+	{
+		stackPushBool(qfalse);
+		return;
+	}
+
+	i = 0;
+	if ( str[0] == '-' || str[0] == '+' )
+		i = 1;
+
+	digits = 0;
+	dots = 0;
+	for ( ; i < len; i++ )
+	{
+		if ( str[i] == '.' )
+		{
+			dots++;
+			if ( dots > 1 )
+			{
+				stackPushBool(qfalse);
+				return;
+			}
+		}
+		else if ( str[i] >= '0' && str[i] <= '9' )
+		{
+			digits++;
+		}
+		else
+		{
+			stackPushBool(qfalse);
+			return;
+		}
+	}
+
+	stackPushBool( digits > 0 ? qtrue : qfalse );
+}
+
+void gsc_utils_isstringalpha()
+{
+	char *str;
+	int i, len;
+	char c;
+
+	if ( !stackGetParams("s", &str) )
+	{
+		stackError("gsc_utils_isstringalpha() argument is undefined or has a wrong type");
+		stackPushUndefined();
+		return;
+	}
+
+	len = strlen(str);
+	if ( len == 0 )
+	{
+		stackPushBool(qfalse);
+		return;
+	}
+
+	for ( i = 0; i < len; i++ )
+	{
+		c = str[i];
+		if ( !( ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) ) )
+		{
+			stackPushBool(qfalse);
+			return;
+		}
+	}
+
+	stackPushBool(qtrue);
+}
+
+void gsc_utils_stripcolors()
+{
+	char *str;
+	char buf[MAX_STRINGLENGTH];
+
+	if ( !stackGetParams("s", &str) )
+	{
+		stackError("gsc_utils_stripcolors() argument is undefined or has a wrong type");
+		stackPushUndefined();
+		return;
+	}
+
+	I_strncpyz(buf, str, sizeof(buf)); // copy: I_CleanStr cleans the buffer in place
+	I_CleanStr(buf);
+	stackPushString(buf);
+}
+
+void gsc_utils_collapsecolors()
+{
+	char *str;
+	char buf[MAX_STRINGLENGTH];
+	const char *s;
+	char *d;
+	char lastColor;
+
+	if ( !stackGetParams("s", &str) )
+	{
+		stackError("gsc_utils_collapsecolors() argument is undefined or has a wrong type");
+		stackPushUndefined();
+		return;
+	}
+
+	s = str;
+	d = buf;
+	while ( *s != '\0' && d < buf + MAX_STRINGLENGTH - 3 )
+	{
+		if ( *s == '^' && s[1] >= '0' && s[1] <= '@' )
+		{
+			lastColor = s[1];
+			s += 2;
+			while ( *s == '^' && s[1] >= '0' && s[1] <= '@' )
+			{
+				lastColor = s[1];
+				s += 2;
+			}
+			*d++ = '^';
+			*d++ = lastColor;
+		}
+		else
+		{
+			*d++ = *s++;
+		}
+	}
+	*d = '\0';
+
+	stackPushString(buf);
+}
+
+void gsc_utils_sha256()
+{
+	char *input;
+	int iterations = 1;
+
+	if ( !stackGetParams("s", &input) )
+	{
+		stackError("gsc_utils_sha256() argument is undefined or has a wrong type");
+		stackPushUndefined();
+		return;
+	}
+
+	if ( Scr_GetNumParam() > 1 )
+	{
+		if ( !stackGetParamInt(1, &iterations) || iterations < 1 || iterations > 1000 )
+		{
+			stackError("gsc_utils_sha256() iterations must be an integer from 1 to 1000");
+			stackPushUndefined();
+			return;
+		}
+	}
+
+	char output[65];
+	Sha256Hex((const uint8_t *)input, strlen(input), output);
+
+	for ( int i = 1; i < iterations; ++i )
+	{
+		char next[65];
+		Sha256Hex((const uint8_t *)output, 64, next);
+		memcpy(output, next, sizeof(next));
+	}
+
+	stackPushString(output);
+}
+
+void gsc_utils_strreplace()
+{
+	char *source, *search, *replacement;
+	char out[MAX_STRINGLENGTH];
+	int srcLen, searchLen, replaceLen, si, oi;
+
+	if ( !stackGetParams("sss", &source, &search, &replacement) )
+	{
+		stackError("gsc_utils_strreplace() one or more arguments is undefined or has a wrong type");
+		stackPushUndefined();
+		return;
+	}
+
+	searchLen = strlen(search);
+	if ( searchLen == 0 )
+	{
+		stackPushString(source); // nothing to search for
+		return;
+	}
+
+	srcLen = strlen(source);
+	replaceLen = strlen(replacement);
+	si = 0;
+	oi = 0;
+	while ( si < srcLen )
+	{
+		if ( si + searchLen <= srcLen && strncmp(source + si, search, searchLen) == 0 )
+		{
+			if ( oi + replaceLen >= MAX_STRINGLENGTH )
+				break;
+			memcpy(out + oi, replacement, replaceLen);
+			oi += replaceLen;
+			si += searchLen;
+		}
+		else
+		{
+			if ( oi + 1 >= MAX_STRINGLENGTH )
+				break;
+			out[oi++] = source[si++];
+		}
+	}
+
+	out[oi] = '\0';
+	stackPushString(out);
+}
+
+void gsc_utils_strcompareconstant()
+{
+	char *a, *b;
+
+	if ( !stackGetParams("ss", &a, &b) )
+	{
+		stackError("gsc_utils_strcompareconstant() one or more arguments is undefined or has a wrong type");
+		stackPushUndefined();
+		return;
+	}
+
+	stackPushBool( strcmp_constant_time(a, b) );
+}
+
 void gsc_utils_file_link()
 {
 	char *source, *dest;
