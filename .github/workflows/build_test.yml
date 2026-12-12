@@ -88,6 +88,13 @@ jobs:
             artifact_name: libcod2_debian_no_mysql_http
             is_debian: true
             needs_lws: true
+          - os_name: debian
+            variant: mysql1 http
+            container: "debian:trixie"
+            packages: "gcc-multilib g++-multilib libmariadb-dev-compat:i386 libc6:i386 libgcc-s1:i386 cmake python3 python3-jinja2 python3-jsonschema"
+            artifact_name: libcod2_debian_mysql1_http
+            is_debian: true
+            needs_lws: true
     steps:
     - name: "Install git before checkout"
       if: matrix.is_debian && matrix.needs_lws

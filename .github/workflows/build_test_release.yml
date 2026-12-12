@@ -4,6 +4,7 @@ name: "Build, Test & Release"
 on:
   push:
     tags: [ "v*.*" ]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -26,7 +27,7 @@ jobs:
             variant: nomysql unsafe
             container: ""
             packages: "gcc-multilib g++-multilib libstdc++5:i386"
-            asset_name: libcod2_ubuntu_no_mysql_unsafe
+            asset_name: libcod2_ubuntu_no_mysql_unsafe.so
             is_debian: false
           - os_name: ubuntu
             variant: mysql1
@@ -64,7 +65,7 @@ jobs:
             variant: nomysql unsafe
             container: "debian:trixie"
             packages: "gcc-multilib g++-multilib libc6:i386 libgcc-s1:i386"
-            asset_name: libcod2_debian_no_mysql_unsafe
+            asset_name: libcod2_debian_no_mysql_unsafe.so
             is_debian: true
           - os_name: debian
             variant: mysql1
@@ -83,6 +84,13 @@ jobs:
             container: "debian:trixie"
             packages: "gcc-multilib g++-multilib libc6:i386 libgcc-s1:i386 cmake python3 python3-jinja2 python3-jsonschema"
             asset_name: libcod2_debian_no_mysql_http_nospeex.so
+            is_debian: true
+            needs_lws: true
+          - os_name: debian
+            variant: mysql1 http
+            container: "debian:trixie"
+            packages: "gcc-multilib g++-multilib libmariadb-dev-compat:i386 libc6:i386 libgcc-s1:i386 cmake python3 python3-jinja2 python3-jsonschema"
+            asset_name: libcod2_debian_mysql1_http.so
             is_debian: true
             needs_lws: true
     steps:
