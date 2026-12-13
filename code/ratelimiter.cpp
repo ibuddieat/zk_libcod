@@ -190,8 +190,10 @@ bool SVC_ApplyConnectLimit(netadr_t from, proxy_t *proxy)
 			return true;
 
 		#if COMPILE_PROXY == 1
-		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("CONNECT:ADDRESS", NET_AdrToString(from)) )
+		if ( index != OUTBOUND_BUCKET_MAIN )
 			Com_DPrintf("SV_DirectConnect: rate limit from %s exceeded, dropping request\n", SV_ProxyAdrToString(proxy, from));
+		else if ( !SVC_SpamCallback("CONNECT:ADDRESS", NET_AdrToString(from)) )
+			Com_DPrintf("SV_DirectConnect: rate limit from %s exceeded, dropping request\n", NET_AdrToString(from));
 		#else
 		if ( !SVC_SpamCallback("CONNECT:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SV_DirectConnect: rate limit from %s exceeded, dropping request\n", NET_AdrToString(from));
@@ -274,8 +276,10 @@ bool SVC_ApplyStatusLimit(netadr_t from, proxy_t *proxy)
 			return true;
 
 		#if COMPILE_PROXY == 1
-		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("STATUS:ADDRESS", NET_AdrToString(from)) )
+		if ( index != OUTBOUND_BUCKET_MAIN )
 			Com_DPrintf("SVC_Status: rate limit from %s exceeded, dropping request\n", SV_ProxyAdrToString(proxy, from));
+		else if ( !SVC_SpamCallback("STATUS:ADDRESS", NET_AdrToString(from)) )
+			Com_DPrintf("SVC_Status: rate limit from %s exceeded, dropping request\n", NET_AdrToString(from));
 		#else
 		if ( !SVC_SpamCallback("STATUS:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SVC_Status: rate limit from %s exceeded, dropping request\n", NET_AdrToString(from));
@@ -319,8 +323,10 @@ bool SVC_ApplyChallengeLimit(netadr_t from, proxy_t *proxy)
 			return true;
 
 		#if COMPILE_PROXY == 1
-		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("CHALLENGE:ADDRESS", NET_AdrToString(from)) )
+		if ( index != OUTBOUND_BUCKET_MAIN )
 			Com_DPrintf("SV_GetChallenge: rate limit from %s exceeded, dropping request\n", SV_ProxyAdrToString(proxy, from));
+		else if ( !SVC_SpamCallback("CHALLENGE:ADDRESS", NET_AdrToString(from)) )
+			Com_DPrintf("SV_GetChallenge: rate limit from %s exceeded, dropping request\n", NET_AdrToString(from));
 		#else
 		if ( !SVC_SpamCallback("CHALLENGE:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SV_GetChallenge: rate limit from %s exceeded, dropping request\n", NET_AdrToString(from));
@@ -364,8 +370,10 @@ bool SVC_ApplyAuthorizeIpPacketLimit(netadr_t from, proxy_t *proxy)
 			return true;
 
 		#if COMPILE_PROXY == 1
-		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("AUTHORIZE:ADDRESS", NET_AdrToString(from)) )
+		if ( index != OUTBOUND_BUCKET_MAIN )
 			Com_DPrintf("SV_AuthorizeIpPacket: rate limit from %s exceeded, dropping request\n", SV_ProxyAdrToString(proxy, from));
+		else if ( !SVC_SpamCallback("AUTHORIZE:ADDRESS", NET_AdrToString(from)) )
+			Com_DPrintf("SV_AuthorizeIpPacket: rate limit from %s exceeded, dropping request\n", NET_AdrToString(from));
 		#else
 		if ( !SVC_SpamCallback("AUTHORIZE:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SV_AuthorizeIpPacket: rate limit from %s exceeded, dropping request\n", NET_AdrToString(from));
@@ -409,8 +417,10 @@ bool SVC_ApplyInfoLimit(netadr_t from, proxy_t *proxy)
 			return true;
 
 		#if COMPILE_PROXY == 1
-		if ( index != OUTBOUND_BUCKET_MAIN || !SVC_SpamCallback("INFO:ADDRESS", NET_AdrToString(from)) )
+		if ( index != OUTBOUND_BUCKET_MAIN )
 			Com_DPrintf("SVC_Info: rate limit from %s exceeded, dropping request\n", SV_ProxyAdrToString(proxy, from));
+		else if ( !SVC_SpamCallback("INFO:ADDRESS", NET_AdrToString(from)) )
+			Com_DPrintf("SVC_Info: rate limit from %s exceeded, dropping request\n", NET_AdrToString(from));
 		#else
 		if ( !SVC_SpamCallback("INFO:ADDRESS", NET_AdrToString(from)) )
 			Com_DPrintf("SVC_Info: rate limit from %s exceeded, dropping request\n", NET_AdrToString(from));
